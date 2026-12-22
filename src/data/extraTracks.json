@@ -1,0 +1,1064 @@
+[
+  {
+    "id": "postgres-sql",
+    "order": 7,
+    "title": "PostgreSQL, SQL Indexing & Transactions",
+    "shortTitle": "SQL & PostgreSQL",
+    "category": "production-backend",
+    "accentColor": "#0284C7",
+    "iconName": "Database",
+    "description": "Cơ chế B-Tree & GIN/pg_trgm index, đọc EXPLAIN ANALYZE tối ưu truy vấn, ACID & PostgreSQL MVCC/Vacuum, Optimistic vs Pessimistic Locking, chống deadlock bằng UUID lock ordering, multi-tenant schema và Liquibase zero-downtime migration.",
+    "sourceLabel": "Production DB & Interview Deep-Dive",
+    "concepts": [
+      {
+        "id": "postgres-sql-c1",
+        "trackId": "postgres-sql",
+        "moduleName": "M1 - Indexing & Query Plan",
+        "title": "B-Tree Index & Leftmost Prefix Rule",
+        "level": "basic",
+        "essence": "B-Tree (thực tế là B+Tree) lưu key định tuyến ở node trong và con trỏ dòng ở các node lá liên kết đôi giúp tìm điểm O(log n) lẫn quét khoảng nhanh, nhưng tuân chặt quy tắc tiền tố trái nhất và tạo thuế ghi trên mọi lệnh INSERT/UPDATE/DELETE.",
+        "mechanism": [
+          "Cấu trúc B+Tree có fanout hàng trăm key mỗi trang 8KB nên bảng hàng trăm triệu dòng chỉ cao khoảng 3 đến 4 tầng (3 đến 4 lần đọc trang); các node lá liên kết đôi giúp range scan (BETWEEN, >, <) và ORDER BY chỉ cần tìm điểm đầu rồi duyệt ngang.",
+          "Composite Index trên (shop_id, created_at) sắp xếp dữ liệu theo shop_id trước rồi mới tới created_at, nên chỉ hỗ trợ lọc theo shop_id hoặc (shop_id, created_at) theo quy tắc Leftmost Prefix; lọc mỗi created_at sẽ bỏ qua index.",
+          "Covering Index dùng mệnh đề INCLUDE để nhét thêm cột chỉ đọc vào node lá, giúp PostgreSQL chạy Index Only Scan mà không phải nhảy sang bảng Heap để đọc thêm cột.",
+          "Cây luôn tự cân bằng bằng thao tác tách/gộp trang (page split/merge), vì vậy mỗi index thêm vào là một khoản thuế trực tiếp về CPU, I/O và WAL cho mọi lệnh ghi."
+        ],
+        "codeSnippet": "-- Composite + Covering Index cho trang danh sách đơn hàng theo cửa hàng\nCREATE INDEX CONCURRENTLY idx_orders_shop_created\n  ON orders (shop_id, created_at DESC)\n  INCLUDE (status, total_amount);\n\n-- DÙNG ĐƯỢC index (khớp Leftmost Prefix + Index Only Scan)\nSELECT status, total_amount\nFROM orders\nWHERE shop_id = 42 AND created_at >= '2026-10-01'\nORDER BY created_at DESC\nLIMIT 20;\n\n-- VÔ DỤNG (bọc hàm lên cột index -> rơi về Seq Scan)\nSELECT * FROM orders WHERE DATE(created_at) = '2026-10-01';",
+        "codeLang": "sql",
+        "traps": [
+          "Bọc hàm hoặc biểu thức lên cột được đánh index (như DATE(created_at) = ? hoặc LOWER(email) = ?) làm planner không thể định tuyến trên cây B-Tree trừ khi tạo Functional/Expression Index tương ứng.",
+          "Đặt sai thứ tự cột trong Composite Index hoặc đánh index lên cột selectivity quá thấp (ví dụ status = 'ACTIVE' chiếm 90% bảng) khiến planner bỏ qua index; với trạng thái hiếm như PENDING cần dùng Partial Index có WHERE.",
+          "Dùng UUID v4 ngẫu nhiên làm khóa chính gây phân mảnh trang B-Tree (random page splits) và tăng kích thước mọi secondary index; ưu tiên BIGINT tăng dần hoặc UUID v7 có thứ tự thời gian."
+        ],
+        "interviewTip": "Tuyệt đối không trả lời index giúp tìm nhanh. Hãy trình bày rõ B+Tree (fanout lớn, dữ liệu ở lá, lá liên kết đôi), sau đó chủ động liệt kê ít nhất 4 tình huống index bị vô dụng (bọc hàm, LIKE mở đầu bằng %, sai Leftmost Prefix, ép kiểu ngầm, selectivity thấp) và liên hệ cách mình dùng Partial Index khớp đúng predicate nóng trên PostgreSQL ở dự án Quapp.",
+        "diagramId": "btree-index-lock",
+        "tags": [
+          "B-Tree",
+          "Leftmost Prefix",
+          "Covering Index",
+          "PostgreSQL"
+        ]
+      },
+      {
+        "id": "postgres-sql-c2",
+        "trackId": "postgres-sql",
+        "moduleName": "M1 - Indexing & Query Plan",
+        "title": "EXPLAIN ANALYZE & Query Tuning (Seq Scan vs Index Scan vs Index Only Scan)",
+        "level": "basic",
+        "essence": "EXPLAIN ANALYZE thực thi thật câu SQL để đo thời gian, số dòng thực tế và số trang bộ nhớ đọc vào, là công cụ quyết định giúp phát hiện planner chọn sai kế hoạch quét hoặc join.",
+        "mechanism": [
+          "EXPLAIN chỉ ước lượng chi phí dựa trên thống kê pg_statistic, còn EXPLAIN (ANALYZE, BUFFERS) chạy thật câu lệnh để so sánh Estimated Rows với Actual Rows và đo shared hit (RAM) so với shared read (đĩa).",
+          "4 kiểu quét cốt lõi: Seq Scan (đọc tuần tự cả bảng, thực tế lại nhanh nhất khi bảng nhỏ hoặc lấy > 15% dòng), Index Scan (đi cây B-Tree rồi random I/O vào Heap), Bitmap Heap Scan (gom danh sách TID rồi đọc Heap theo thứ tự vật lý), và Index Only Scan (đọc trực tiếp index kết hợp Visibility Map mà không chạm Heap).",
+          "3 chiến lược Join chính: Nested Loop (tối ưu khi tập ngoài nhỏ và bảng trong có index — chú ý chỉ số loops lớn), Hash Join (tốt cho equi-join tập lớn nếu vừa work_mem), và Merge Join (hiệu quả khi cả hai nhánh đã được sắp xếp sẵn).",
+          "Phân trang sâu bằng OFFSET 100000 buộc DB phải quét và vứt bỏ 100.000 dòng đầu; chuyển sang Keyset Pagination (Seek Method) với WHERE (created_at, id) < ($1, $2) giữ thời gian phản hồi ổn định O(log n) ở mọi trang."
+        ],
+        "codeSnippet": "-- Đo chính xác thời gian thực thi và số trang bộ nhớ chạm vào\nEXPLAIN (ANALYZE, BUFFERS)\nSELECT id, order_code, created_at, total_amount\nFROM orders\nWHERE customer_id = '9a7c2e10-8b2f-4e11-9c01-123456789abc'\n  AND (created_at, id) < ('2026-10-15T09:30:00Z', '8f01a200-0000-4000-8000-000000000001')\nORDER BY created_at DESC, id DESC\nLIMIT 20;\n\n-- Cập nhật thống kê khi Estimated Rows lệch xa Actual Rows\nANALYZE orders;",
+        "codeLang": "sql",
+        "traps": [
+          "Chạy EXPLAIN ANALYZE trên câu UPDATE/DELETE ở môi trường thật mà không bọc trong BEGIN ... ROLLBACK sẽ thực sự làm thay đổi dữ liệu production.",
+          "Thấy Seq Scan là vội vã gắn index dù bảng chỉ vài trăm dòng hoặc điều kiện lọc trả về hơn 30% bảng — lúc này đọc tuần tự trên đĩa rẻ hơn nhiều so với nhảy random I/O qua index.",
+          "Bỏ qua chỉ số Rows Removed by Filter và loops trong Nested Loop: một nhánh con chạy 0.2ms nhưng lặp 50.000 lần sẽ kéo tổng query lên tới 10 giây."
+        ],
+        "interviewTip": "Khi bị hỏi cách xử lý một API/query đang chậm trên production, hãy trả lời theo quy trình đo đạc: bật pg_stat_statements tìm query tốn tổng thời gian nhất, chạy EXPLAIN (ANALYZE, BUFFERS) soi 3 dấu hiệu (lệch Estimated vs Actual rows, Rows Removed by Filter, loops và shared read), sau đó mới tối ưu index hoặc đổi OFFSET sang Keyset Pagination. Có thể dẫn chứng việc mình đo trước/sau bằng EXPLAIN ANALYZE ở Quapp để chứng minh chuyển từ Seq Scan sang Bitmap Index Scan.",
+        "tags": [
+          "EXPLAIN ANALYZE",
+          "Query Tuning",
+          "Keyset Pagination",
+          "PostgreSQL"
+        ]
+      },
+      {
+        "id": "postgres-sql-c3",
+        "trackId": "postgres-sql",
+        "moduleName": "M1 - Indexing & Query Plan",
+        "title": "PostgreSQL GIN & pg_trgm Full-Text / ILIKE Search",
+        "level": "intermediate",
+        "essence": "Extension pg_trgm kết hợp GIN (Generalized Inverted Index) băm văn bản thành các cụm 3 ký tự liên tiếp lập chỉ mục đảo, giúp tăng tốc tìm kiếm chứa chuỗi con ILIKE '%keyword%' vốn làm B-Tree hoàn toàn vô dụng.",
+        "mechanism": [
+          "B-Tree chỉ định tuyến được từ đầu chuỗi (prefix), nên biểu thức ILIKE '%invoice%' không biết bắt đầu từ nhánh nào và bắt buộc rơi về Seq Scan toàn bảng.",
+          "Module pg_trgm tách mỗi chuỗi thành tập hợp các trigram 3 ký tự (ví dụ 'cat' sinh ra '  c', ' ca', 'cat', 'at '); khi truy vấn, PostgreSQL trích xuất các trigram của từ khóa tìm kiếm và giao nhau (intersect) danh sách dòng chứa chúng.",
+          "GIN (Generalized Inverted Index) lưu mỗi trigram làm một key duy nhất trỏ tới posting list/tree chứa các vị trí dòng (TID), mang lại tốc độ tra cứu cực nhanh cho dữ liệu chứa nhiều phần tử như mảng, JSONB và văn bản.",
+          "Kết hợp Partial Index (ví dụ WHERE deleted_at IS NULL) thu gọn dung lượng GIN, giảm chi phí pending list cleanup khi ghi và tránh lập chỉ mục cho dữ liệu đã xóa mềm."
+        ],
+        "codeSnippet": "-- Bật extension pg_trgm ở cấp database\nCREATE EXTENSION IF NOT EXISTS pg_trgm;\n\n-- Tạo Partial GIN Index không chặn luồng ghi bằng CONCURRENTLY\nCREATE INDEX CONCURRENTLY idx_conversations_title_trgm\n  ON conversations USING gin (title gin_trgm_ops)\n  WHERE deleted_at IS NULL;\n\n-- Query bắt buộc lặp lại đúng điều kiện WHERE của Partial Index\nSELECT id, title, updated_at\nFROM conversations\nWHERE deleted_at IS NULL\n  AND title ILIKE '%billing%'\nORDER BY updated_at DESC\nLIMIT 20;",
+        "codeLang": "sql",
+        "traps": [
+          "Quên ghi lại đúng điều kiện lọc của Partial Index (ví dụ thiếu WHERE deleted_at IS NULL) trong câu SELECT khiến PostgreSQL không thể dùng index đó.",
+          "Tìm chuỗi quá ngắn (1 đến 2 ký tự) không tạo đủ trigram đặc trưng khiến GIN phải quét lượng lớn posting list và chậm hơn kỳ vọng.",
+          "Đánh giá thấp chi phí ghi của GIN: mỗi dòng UPDATE text phải cập nhật hàng chục mục trigram trong cây đảo, làm tăng độ trễ ghi và kích thước index lớn hơn nhiều so với B-Tree."
+        ],
+        "interviewTip": "Đây là điểm neo trực tiếp cực sáng vào CV Quapp: tính năng tìm kiếm hội thoại AI trên hàng trăm tenant schema ban đầu chạy Seq Scan toàn bảng; mình triển khai pg_trgm GIN kết hợp Partial Index khớp đúng predicate query nóng qua Liquibase migration có rollback, đo EXPLAIN ANALYZE xác nhận đổi sang Bitmap Index Scan, đồng thời chủ động nêu trade-off về tốc độ ghi và dung lượng index (cũng như khi nào cần chuyển sang OpenSearch/Elasticsearch).",
+        "tags": [
+          "GIN",
+          "pg_trgm",
+          "Partial Index",
+          "Search",
+          "Quapp"
+        ]
+      },
+      {
+        "id": "postgres-sql-c4",
+        "trackId": "postgres-sql",
+        "moduleName": "M2 - Transactions, ACID & Isolation",
+        "title": "ACID & 4 Transaction Isolation Levels (Dirty/Non-Repeatable/Phantom Read)",
+        "level": "intermediate",
+        "essence": "ACID đảm bảo tính toàn vẹn giao dịch nhờ WAL, constraints và cơ chế cô lập, trong đó 4 mức Isolation đánh đổi dần giữa độ chính xác dữ liệu đọc đồng thời và thông lượng hệ thống.",
+        "mechanism": [
+          "ACID gắn cơ chế thật: Atomicity đảm bảo tất cả cùng thành công hoặc rollback hoàn toàn bằng WAL/Undo; Consistency giữ invariant qua PK/FK/UNIQUE/CHECK; Isolation cô lập các transaction chạy song song bằng MVCC và Lock; Durability bảo đảm dữ liệu đã commit không mất nhờ ghi tuần tự WAL + fsync xuống đĩa.",
+          "Ba hiện tượng đọc sai kinh điển: Dirty Read (đọc dữ liệu chưa commit của transaction khác), Non-Repeatable Read (đọc cùng một dòng 2 lần trong cùng transaction nhận 2 giá trị khác nhau vì bị UPDATE commit xen giữa), và Phantom Read (đọc cùng điều kiện WHERE 2 lần thấy xuất hiện thêm hoặc mất đi dòng mới do INSERT/DELETE).",
+          "4 mức chuẩn SQL: Read Uncommitted cho phép cả 3 lỗi (riêng PostgreSQL nâng ngầm lên Read Committed); Read Committed (mặc định của PostgreSQL) chặn Dirty Read nhưng mỗi câu lệnh nhận một snapshot mới nên vẫn còn Non-Repeatable và Phantom Read.",
+          "Repeatable Read trong PostgreSQL cấp một snapshot cố định ngay câu lệnh đầu tiên nên chặn luôn cả Phantom Read nhưng vẫn có thể xảy ra Write Skew (hai transaction đọc cùng snapshot rồi cập nhật hai dòng khác nhau phá vỡ ràng buộc chung); mức Serializable dùng SSI (Serializable Snapshot Isolation) phát hiện chu trình phụ thuộc và abort bằng lỗi SQLSTATE 40001 yêu cầu ứng dụng retry."
+        ],
+        "codeSnippet": "-- PostgreSQL: mức REPEATABLE READ hoặc SERIALIZABLE cho đối soát\nBEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;\n\nSELECT SUM(amount) FROM ledger_entries WHERE account_id = 101;\nINSERT INTO ledger_entries (account_id, amount) VALUES (101, -500000);\n\nCOMMIT;\n-- Nếu đụng độ tuần tự hóa (SQLSTATE 40001), tầng Spring Service cần retry\n// @Retryable(retryFor = CannotSerializeTransactionException.class, maxAttempts = 3)",
+        "codeLang": "sql",
+        "traps": [
+          "Nhầm lẫn hành vi Repeatable Read giữa MySQL InnoDB và PostgreSQL: InnoDB chặn Phantom Read bằng Next-Key/Gap Lock (giữ khóa khoảng), còn PostgreSQL dùng Snapshot Isolation (không khóa khoảng nhưng có thể ném lỗi serialization failure khi cập nhật trùng dòng hoặc dính Write Skew).",
+          "Bật mức SERIALIZABLE mà không cài đặt cơ chế retry ở tầng ứng dụng cho lỗi SQLSTATE 40001 khiến request của khách hàng liên tục gặp 500 dưới tải cao.",
+          "Tự viết logic kiểm tra trùng bằng câu SELECT trước rồi mới INSERT ở tầng Java thay vì dùng UNIQUE constraint của DB — dưới mức Read Committed, hai request song song đều thấy chưa tồn tại và vẫn tạo ra dữ liệu trùng."
+        ],
+        "interviewTip": "Hãy vẽ bằng lời bảng 4 level chặn được anomaly nào, rồi nhấn mạnh hai điểm ghi điểm Senior: phân biệt Repeatable Read của PostgreSQL (Snapshot Isolation, còn Write Skew) với MySQL InnoDB (Gap/Next-Key Lock), và khẳng định với nghiệp vụ bán lẻ nên giữ mặc định Read Committed cho đa số luồng kết hợp Atomic Update/Row Lock/Unique Constraint thay vì tăng toàn cục lên Serializable làm nghẽn hệ thống.",
+        "tags": [
+          "ACID",
+          "Isolation Level",
+          "Phantom Read",
+          "Write Skew",
+          "SSI"
+        ]
+      },
+      {
+        "id": "postgres-sql-c5",
+        "trackId": "postgres-sql",
+        "moduleName": "M2 - Transactions, ACID & Isolation",
+        "title": "PostgreSQL MVCC (Snapshot Isolation & Vacuum / Dead Tuples)",
+        "level": "intermediate",
+        "essence": "MVCC giúp câu đọc không chặn câu ghi và câu ghi không chặn câu đọc bằng cách duy trì nhiều phiên bản của cùng một dòng dữ liệu, đổi lại tạo ra dead tuples đòi hỏi Autovacuum dọn dẹp liên tục.",
+        "mechanism": [
+          "Mỗi phiên bản dòng (tuple) trong bảng Heap của PostgreSQL mang các cột hệ thống ẩn gồm xmin (ID transaction tạo dòng) và xmax (ID transaction xóa hoặc cập nhật dòng); khi chạy SELECT, transaction so sánh xmin/xmax với snapshot của chính nó để quyết định phiên bản nào được nhìn thấy.",
+          "Khác với MySQL InnoDB cập nhật in-place rồi đẩy bản cũ sang Undo Log, lệnh UPDATE trong PostgreSQL thực chất đánh dấu phiên bản cũ có xmax và chèn một phiên bản tuple mới ngay trong bảng Heap (trừ tối ưu HOT update khi không đổi cột index).",
+          "Các phiên bản cũ không còn transaction nào nhìn thấy gọi là Dead Tuples; chúng vẫn chiếm chỗ trên đĩa và trong index cho tới khi tiến trình nền Autovacuum đánh dấu khoảng trống đó là có thể tái sử dụng (Free Space Map) và cập nhật Visibility Map.",
+          "Autovacuum còn có nhiệm vụ sinh tử là đóng băng (freeze) xmin của các dòng cũ để chống tràn bộ đếm Transaction ID 32-bit (Transaction ID Wraparound), tránh tình trạng PostgreSQL buộc phải dừng nhận lệnh ghi để bảo vệ dữ liệu."
+        ],
+        "codeSnippet": "-- Soi metadata MVCC của các dòng dữ liệu thực tế\nSELECT ctid, xmin, xmax, id, status\nFROM orders\nLIMIT 5;\n\n-- Giám sát tỷ lệ Dead Tuples và lịch sử Autovacuum để phát hiện Table Bloat\nSELECT relname, n_live_tup, n_dead_tup, last_autovacuum, last_autoanalyze\nFROM pg_stat_user_tables\nORDER BY n_dead_tup DESC;\n\n-- Tìm các transaction treo (idle in transaction) đang chặn Autovacuum\nSELECT pid, state, now() - xact_start AS duration, query\nFROM pg_stat_activity\nWHERE state <> 'idle' AND xact_start IS NOT NULL\nORDER BY duration DESC;",
+        "codeLang": "sql",
+        "traps": [
+          "Mở transaction dài hoặc để trạng thái idle in transaction (ví dụ gọi API HTTP bên ngoài ngay trong @Transactional) sẽ ghim mốc snapshot cũ, khiến Autovacuum không thể dọn dead tuples trên toàn bảng và làm table phình to cực nhanh.",
+          "Chạy lệnh VACUUM FULL để thu hồi dung lượng đĩa ngay trên production giờ cao điểm: khác với VACUUM thường, VACUUM FULL khóa ACCESS EXCLUSIVE toàn bộ bảng và làm chết mọi lượt đọc/ghi.",
+          "Quên rằng bảng có lượng dead tuples lớn sẽ làm Visibility Map bị bẩn, khiến Index Only Scan phải quay lại đọc Heap (Heap Fetches tăng vọt) và mất lợi thế hiệu năng."
+        ],
+        "interviewTip": "Nhấn mạnh sự khác biệt kiến trúc cốt lõi của PostgreSQL: UPDATE là DELETE cũ + INSERT mới sinh dead tuples ngay trong Heap, nên câu chốt gây ấn tượng mạnh với interviewer là Transaction dài là kẻ thù số một của PostgreSQL vì nó giữ snapshot, chặn Vacuum, gây table bloat và làm cạn connection pool.",
+        "tags": [
+          "MVCC",
+          "Vacuum",
+          "Dead Tuples",
+          "Table Bloat",
+          "PostgreSQL"
+        ]
+      },
+      {
+        "id": "postgres-sql-c6",
+        "trackId": "postgres-sql",
+        "moduleName": "M2 - Transactions, ACID & Isolation",
+        "title": "Optimistic Locking (@Version) vs Pessimistic Locking (SELECT ... FOR UPDATE)",
+        "level": "intermediate",
+        "essence": "Optimistic Locking kiểm tra xung đột vào phút chót bằng cột version mà không giữ khóa DB nên hợp với tranh chấp thấp, còn Pessimistic Locking khóa thẳng dòng dữ liệu ngay khi đọc để tuần tự hóa các giao dịch tranh chấp cao.",
+        "mechanism": [
+          "Optimistic Locking gắn một cột version (@Version trong JPA); câu lệnh UPDATE tự động bổ sung điều kiện WHERE id = ? AND version = ? và tăng version lên 1; nếu 0 dòng bị ảnh hưởng nghĩa là có luồng khác vừa sửa trước đó, ứng dụng nhận OptimisticLockException và thực hiện retry với backoff.",
+          "Pessimistic Locking phát lệnh SELECT ... FOR UPDATE (LockModeType.PESSIMISTIC_WRITE trong JPA) để giữ khóa độc quyền cấp dòng (row-level lock) cho tới khi transaction commit hoặc rollback, buộc mọi transaction khác muốn ghi trên cùng dòng phải xếp hàng chờ.",
+          "Biến thể cực hữu ích trong production là SELECT ... FOR UPDATE SKIP LOCKED: nhiều worker song song tự động bỏ qua các dòng đang bị khóa bởi worker khác để lấy ngay việc tiếp theo mà không bao giờ chờ khóa — nền tảng của hàng đợi job/outbox trên PostgreSQL.",
+          "Với nghiệp vụ trừ tồn kho 1 dòng đơn giản không cần đọc nhiều bảng liên quan, Atomic Conditional Update (UPDATE products SET stock = stock - :qty WHERE id = :id AND stock >= :qty) ngắn gọn và ít giữ khóa hơn cả hai cơ chế trên."
+        ],
+        "codeSnippet": "// 1. Optimistic Locking với JPA @Version\n@Entity\npublic class InventoryItem {\n  @Id private UUID productId;\n  private int stock;\n  @Version private long version;\n}\n\n// 2. Pessimistic Locking có đặt lock timeout tránh treo vô hạn\n@Lock(LockModeType.PESSIMISTIC_WRITE)\n@QueryHints(@QueryHint(name = \"jakarta.persistence.lock.timeout\", value = \"3000\"))\n@Query(\"SELECT p FROM ProductEntity p WHERE p.id = :id\")\nOptional<ProductEntity> findByIdForUpdate(@Param(\"id\") UUID id);\n\n-- 3. Job Queue không nghẽn bằng SKIP LOCKED trên PostgreSQL\nSELECT id FROM notification_jobs\nWHERE status = 'PENDING' AND next_attempt_at <= NOW()\nORDER BY created_at ASC\nLIMIT 10\nFOR UPDATE SKIP LOCKED;",
+        "codeLang": "java",
+        "traps": [
+          "Dùng Optimistic Locking cho sản phẩm Flash Sale có hàng nghìn người cùng mua một SKU sẽ tạo ra cơn bão retry liên tục gây lãng phí CPU và tỉ lệ lỗi cực cao.",
+          "Dùng SELECT ... FOR UPDATE mà không đặt lock_timeout hoặc đặt bước gọi API bên ngoài (thanh toán/email) sau khi khóa dòng sẽ làm toàn bộ connection pool tắc nghẽn theo hiệu ứng domino.",
+          "Dùng @Version nhưng lại viết câu @Query UPDATE tùy chỉnh bằng JPQL/Native SQL mà quên tự cộng version = version + 1 và kiểm tra WHERE version = :v khiến cơ chế Optimistic Lock bị vô hiệu hóa hoàn toàn."
+        ],
+        "interviewTip": "Luôn trả lời theo trục mức độ tranh chấp (contention) và phạm vi nghiệp vụ: tranh chấp thấp chọn Optimistic + retry; tranh chấp cao hoặc cần đọc nhiều dòng để kiểm tra chéo (tồn kho + mã giảm giá + giỏ hàng như ở AstaVet) chọn Pessimistic kèm lock timeout và thứ tự khóa cố định; riêng trừ tồn đơn giản dùng Atomic Conditional Update và nhớ nhắc tới FOR UPDATE SKIP LOCKED cho worker queue.",
+        "diagramId": "btree-index-lock",
+        "tags": [
+          "Optimistic Lock",
+          "Pessimistic Lock",
+          "FOR UPDATE",
+          "SKIP LOCKED",
+          "JPA"
+        ]
+      },
+      {
+        "id": "postgres-sql-c7",
+        "trackId": "postgres-sql",
+        "moduleName": "M3 - Production Concurrency & Architecture",
+        "title": "Deadlock Prevention via Deterministic Lock Ordering",
+        "level": "advanced",
+        "essence": "Deadlock trong cơ sở dữ liệu phát sinh khi hai transaction khóa chéo các dòng theo thứ tự ngược nhau, và cách triệt tiêu tận gốc là ép mọi giao dịch phải khóa tài nguyên theo một thứ tự toàn cục xác định trước.",
+        "mechanism": [
+          "Deadlock chỉ xảy ra khi thỏa đồng thời 4 điều kiện Coffman (Mutual Exclusion, Hold and Wait, No Preemption, Circular Wait); ví dụ Transaction A khóa sản phẩm P1 rồi chờ P2, trong khi Transaction B khóa P2 rồi chờ P1.",
+          "PostgreSQL không chặn deadlock từ trước mà chạy bộ phát hiện đồ thị chờ (Wait-For Graph) sau khoảng thời gian deadlock_timeout (mặc định 1 giây), tìm chu trình và chủ động hủy một transaction nạn nhân bằng mã lỗi SQLSTATE 40P01.",
+          "Để phá vỡ điều kiện Circular Wait hoàn toàn, mọi luồng ghi chạm tới nhiều bản ghi (checkout nhiều sản phẩm, hoàn hàng nhiều dòng, chuyển tiền giữa 2 tài khoản) bắt buộc sắp xếp khóa định danh theo thứ tự tăng dần cố định (như sắp xếp UUID tăng dần) trước khi thực hiện SELECT ... FOR UPDATE.",
+          "Kết hợp với việc giữ transaction cực ngắn (không thực hiện network I/O trong transaction) và có lớp retry cho lỗi deadlock 40P01 giúp hệ thống an toàn ngay cả với những deadlock tiềm ẩn từ khóa ngoại (Foreign Key share lock)."
+        ],
+        "codeSnippet": "// Mẫu chống Deadlock ở AstaVet Checkout: sắp xếp UUID tăng dần trước khi khóa hàng\n@Transactional\npublic void reserveStockForCheckout(List<CartLine> lines) {\n  List<CartLine> orderedLines = lines.stream()\n      .sorted(Comparator.comparing(CartLine::productId))\n      .toList();\n\n  for (CartLine line : orderedLines) {\n    ProductEntity product = productRepository.findByIdForUpdate(line.productId())\n        .orElseThrow(() -> new ShopException(404, \"Sản phẩm không tồn tại\"));\n    if (product.getStock() < line.quantity()) {\n      throw new ShopException(409, \"Sản phẩm đã hết hàng\");\n    }\n    product.decreaseStock(line.quantity());\n  }\n}",
+        "codeLang": "java",
+        "traps": [
+          "Dùng một câu SELECT ... WHERE id IN (:ids) FOR UPDATE mà quên mệnh đề ORDER BY id ASC: PostgreSQL không đảm bảo thứ tự quét các dòng trong mệnh đề IN nên hai giao dịch vẫn có thể khóa ngược thứ tự và chết deadlock.",
+          "Chỉ sắp xếp thứ tự khóa ở luồng tạo đơn (checkout) nhưng lại quên sắp xếp theo cùng thứ tự UUID ở luồng hủy đơn hoặc hoàn trả tồn kho, tạo ra vòng chờ chéo giữa người mua và admin.",
+          "Không kiểm thử đa luồng thật bằng CountDownLatch trên PostgreSQL Testcontainers, chỉ test tuần tự nên không bao giờ phát hiện ra deadlock và race condition trước khi lên production."
+        ],
+        "interviewTip": "Đây là câu chuyện kỹ thuật cực chất từ chính dự án AstaVet của bạn: kể rõ cả luồng tạo đơn (ProductServiceImpl) lẫn luồng hoàn trả đơn (OrderOperationsServiceImpl) đều sắp xếp danh sách dòng hàng theo Comparator.comparing(productId) trước khi lấy PESSIMISTIC_WRITE, giúp phá vỡ Circular Wait tuyệt đối và được xác minh bằng bộ integration test đa luồng trên PostgreSQL.",
+        "tags": [
+          "Deadlock",
+          "Lock Ordering",
+          "UUID",
+          "AstaVet",
+          "Concurrency"
+        ]
+      },
+      {
+        "id": "postgres-sql-c8",
+        "trackId": "postgres-sql",
+        "moduleName": "M3 - Production Concurrency & Architecture",
+        "title": "Multi-Tenant Schema Architecture & Eliminating Cross-Schema N+1",
+        "level": "advanced",
+        "essence": "Kiến trúc Schema-per-Tenant cô lập dữ liệu từng khách hàng rất sạch nhưng dễ nổ lỗi Cross-Schema N+1 khi truy vấn tổng hợp cấp hệ thống; cần gom thành một truy vấn UNION ALL an toàn hoặc bảng tổng hợp tập trung.",
+        "mechanism": [
+          "Ba mô hình Multi-Tenancy phổ biến trong PostgreSQL gồm Shared Table (chung bảng với cột tenant_id + Row-Level Security), Schema-per-Tenant (mỗi workspace/tenant một schema riêng cùng DB), và Database-per-Tenant; Schema-per-Tenant cân bằng tốt giữa chi phí hạ tầng và mức độ cô lập dữ liệu khách hàng B2B.",
+          "Điểm nghẽn kinh điển của Schema-per-Tenant xảy ra ở các API quản trị/billing tổng hợp: ứng dụng tải danh sách N tenant rồi mở vòng lặp chạy N câu SQL riêng lẻ (SET search_path / đổi schema) gây N+1 round-trip, làm thời gian phản hồi tăng tuyến tính và cạn kiệt connection pool.",
+          "Để loại bỏ N+1, có thể sinh động một câu truy vấn hợp nhất bằng UNION ALL (gắn cột định danh tenant) chạy trong đúng 1 lần gọi DB; vì tên schema không thể bind parameter, bắt buộc xác thực tên schema bằng Allowlist từ bảng danh mục tenant trong DB để chặn tuyệt đối SQL Injection.",
+          "Về mặt bảo mật, phân quyền truy cập workspace/tenant luôn phải được kiểm tra xuyên suốt ở tầng dữ liệu (tránh tin tenantId hoặc resourceId từ client) để ngăn chặn lỗ hổng IDOR và rò rỉ dữ liệu chéo tenant."
+        ],
+        "codeSnippet": "// Gom N truy vấn qua N tenant schema thành 1 truy vấn UNION ALL có allowlist tên schema\nprivate static final Pattern SAFE_SCHEMA = Pattern.compile(\"^ws_[a-z0-9_]{1,48}$\");\n\npublic List<WorkspaceUsageRow> fetchUsageAcrossTenants(List<String> verifiedSchemas) {\n  if (verifiedSchemas.isEmpty()) return List.of();\n  String sql = verifiedSchemas.stream()\n      .peek(s -> {\n        if (!SAFE_SCHEMA.matcher(s).matches()) {\n          throw new IllegalArgumentException(\"Invalid schema identifier: \" + s);\n        }\n      })\n      .map(s -> \"SELECT '\" + s + \"' AS tenant_schema, COUNT(*) AS job_count, \"\n              + \"COALESCE(SUM(duration_sec), 0) AS total_sec FROM \" + s + \".job_runs\")\n      .collect(Collectors.joining(\" UNION ALL \"));\n  return jdbcTemplate.query(sql, this::mapUsageRow);\n}",
+        "codeLang": "java",
+        "traps": [
+          "Dùng UNION thay vì UNION ALL khi gộp dữ liệu nhiều tenant: UNION buộc DB phải sort/hash khử trùng toàn bộ tập kết quả dù dữ liệu các schema vốn đã phân biệt, tốn CPU và bộ nhớ vô ích.",
+          "Nối thẳng chuỗi schema gửi từ request vào câu SQL động mà không kiểm tra allowlist nghiêm ngặt, mở ra lỗ hổng SQL Injection toàn hệ thống xuyên qua tất cả các tenant.",
+          "Không tính tới giới hạn mở rộng của Schema-per-Tenant: khi số tenant vượt vài nghìn, catalog pg_class/pg_attribute phình to và thời gian chạy Liquibase migration đồng loạt cho mọi schema sẽ trở thành nút thắt lớn."
+        ],
+        "interviewTip": "Neo mạnh vào thành tích thật tại Quapp: khi số workspace tăng lên hàng trăm schema, API admin và kiểm tra quota từng dính N+1 cross-schema kèm lỗi phân quyền âm thầm theo workspace; mình đã hợp nhất thành một câu truy vấn xuyên tenant, khóa chặt guard ở Spring Security + tầng dữ liệu và chủ động chia sẻ trade-off rằng nếu số tenant đạt hàng chục nghìn thì nên chuyển sang Shared Table + Partitioning + RLS hoặc bảng rollup projection.",
+        "tags": [
+          "Multi-Tenant",
+          "Schema-per-Tenant",
+          "UNION ALL",
+          "N+1",
+          "Quapp"
+        ]
+      },
+      {
+        "id": "postgres-sql-c9",
+        "trackId": "postgres-sql",
+        "moduleName": "M3 - Production Concurrency & Architecture",
+        "title": "Database Migrations (Liquibase / Flyway) & Zero-Downtime Expand-Contract Pattern",
+        "level": "advanced",
+        "essence": "Trong quá trình rolling update khi code cũ và code mới chạy song song, mọi thay đổi schema bằng Liquibase/Flyway phải tuân thủ mẫu Expand-Contract để tương thích ngược và tránh các lệnh DDL giữ khóa chặn luồng ghi.",
+        "mechanism": [
+          "Trong Kubernetes rolling deployment, pod chạy phiên bản cũ và pod phiên bản mới cùng truy cập chung một cơ sở dữ liệu trong nhiều phút; vì vậy đổi tên hay xóa cột trực tiếp sẽ lập tức làm vỡ các pod cũ và khiến rollback code trở nên bất khả thi.",
+          "Mẫu Expand-Contract chia thay đổi phá vỡ thành 3 đợt release độc lập: Pha Expand thêm cột mới nullable (metadata-only ở PostgreSQL 11+) hoặc bảng mới; Pha Migrate cập nhật code ghi song song (dual-write) và backfill dữ liệu cũ theo từng lô nhỏ có nghỉ để tránh phình WAL/dead tuples; Pha Contract mới đổi ràng buộc NOT NULL và xóa cột cũ khi không còn pod cũ nào đọc tới.",
+          "Các thao tác DDL nguy hiểm trên bảng lớn cần kỹ thuật không chặn khóa: luôn dùng CREATE INDEX CONCURRENTLY (tắt transaction của Liquibase bằng runInTransaction: false) và thêm ràng buộc bằng ADD CONSTRAINT ... CHECK (col IS NOT NULL) NOT VALID sau đó chạy VALIDATE CONSTRAINT (chỉ giữ SHARE UPDATE EXCLUSIVE lock, không chặn đọc/ghi).",
+          "Tách riêng Liquibase/Flyway migration thành một bước/job chuyên biệt trong CI/CD trước khi rollout app thay vì để ứng dụng tự chạy migration lúc startup, giúp tránh tranh chấp khóa khởi động giữa nhiều replica và kiểm soát rõ lỗi migration."
+        ],
+        "codeSnippet": "-- Liquibase changeset: tạo index không chặn ghi và đặt NOT NULL zero-downtime\n-- changeset tuong:20261015-add-order-index runInTransaction:false\nCREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_status_created\n  ON orders (status, created_at DESC);\n-- rollback DROP INDEX CONCURRENTLY IF EXISTS idx_orders_status_created;\n\n-- changeset tuong:20261015-enforce-not-null-safe\nALTER TABLE orders\n  ADD CONSTRAINT chk_orders_phone_not_null\n  CHECK (customer_phone IS NOT NULL) NOT VALID;\nALTER TABLE orders VALIDATE CONSTRAINT chk_orders_phone_not_null;",
+        "codeLang": "sql",
+        "traps": [
+          "Chạy CREATE INDEX thường (thiếu CONCURRENTLY) trên bảng giao dịch hàng triệu dòng: PostgreSQL giữ SHARE lock chặn toàn bộ INSERT/UPDATE/DELETE cho tới khi build xong index, gây downtime ngay giữa giờ bán hàng.",
+          "Chạy ALTER TABLE ... ADD COLUMN ... NOT NULL kèm hàm volatile hoặc đổi kiểu dữ liệu cột (ví dụ INT sang BIGINT) gây table rewrite giữ ACCESS EXCLUSIVE lock chặn cả đọc lẫn ghi.",
+          "Để mỗi pod Spring Boot tự chạy Liquibase lúc boot: khi autoscale đồng thời 5 pod hoặc pod cũ bị crash-loop, dễ xảy ra kẹt DATABASECHANGELOGLOCK và lỗi schema không đồng nhất."
+        ],
+        "interviewTip": "Liên hệ trực tiếp với cả 2 dự án: ở Quapp mình quản lý hơn 50 Liquibase migrations chạy qua 2 migration job độc lập cho 2 database, và ở AstaVet mình tách riêng hoàn toàn repository/service migration khỏi runtime backend. Luôn chốt câu ăn điểm: Rollback ứng dụng phải thực hiện được ngay lập tức mà KHÔNG cần rollback database.",
+        "tags": [
+          "Liquibase",
+          "Zero-Downtime",
+          "Expand-Contract",
+          "DDL",
+          "Quapp",
+          "AstaVet"
+        ]
+      }
+    ],
+    "comparisons": [
+      {
+        "id": "postgres-sql-cmp-1",
+        "trackId": "postgres-sql",
+        "pair": "Clustered Index (MySQL InnoDB) vs Heap + Non-Clustered Index (PostgreSQL)",
+        "diff": [
+          "MySQL InnoDB (Clustered): B+Tree khóa chính (PK) chứa thẳng toàn bộ dữ liệu hàng ở node lá; mọi Secondary Index lưu giá trị PK nên truy vấn qua Secondary Index phải đi 2 lần cây (Secondary -> PK lookup).",
+          "PostgreSQL (Heap + Non-Clustered): Dữ liệu hàng nằm độc lập trong bảng Heap không theo thứ tự khóa chính; cả Primary Index lẫn Secondary Index đều lưu con trỏ vật lý CTID (page + offset) trỏ thẳng vào Heap trong 1 bước.",
+          "Khi cập nhật cột không thuộc index, InnoDB chỉ sửa trực tiếp trang dữ liệu, còn PostgreSQL tạo tuple mới trong Heap (phải cập nhật mọi index trừ trường hợp tối ưu HOT update)."
+        ],
+        "when": [
+          "Với InnoDB, chọn PK nhỏ và tăng dần tuần tự (BIGINT/UUIDv7) là sống còn vì PK phình to sẽ làm phình mọi Secondary Index.",
+          "Với PostgreSQL, truy vấn theo Secondary Index không bị phạt double-lookup như InnoDB, nhưng cần theo dõi Autovacuum và Fillfactor cho bảng cập nhật thường xuyên."
+        ],
+        "trap": "Đem tư duy MySQL sang khẳng định Primary Key của PostgreSQL tự động sắp xếp vật lý dữ liệu bảng — thực tế PostgreSQL lưu bảng dạng Heap và lệnh CLUSTER chỉ sắp xếp một lần duy nhất chứ không duy trì tự động."
+      },
+      {
+        "id": "postgres-sql-cmp-2",
+        "trackId": "postgres-sql",
+        "pair": "Optimistic Locking (@Version) vs Pessimistic Locking (SELECT ... FOR UPDATE)",
+        "diff": [
+          "Optimistic: Không khóa dòng khi đọc; phát hiện xung đột lúc UPDATE qua cột version (WHERE version = ?), thất bại sẽ ném OptimisticLockException để ứng dụng retry.",
+          "Pessimistic: Khóa độc quyền dòng ngay lúc SELECT ... FOR UPDATE cho tới hết transaction; các giao dịch cạnh tranh phải chờ khóa (block) hoặc thất bại khi hết lock_timeout.",
+          "Optimistic không gây deadlock cấp ứng dụng nhưng chịu tỉ lệ retry cao dưới tải xung đột; Pessimistic đảm bảo thành công tuần tự nhưng giữ DB connection lâu hơn và có nguy cơ deadlock nếu khóa nhiều dòng sai thứ tự."
+        ],
+        "when": [
+          "Chọn Optimistic khi đọc nhiều, ghi ít, xác suất 2 người sửa cùng một bản ghi rất thấp (cập nhật hồ sơ người dùng, sửa mô tả sản phẩm, form nhiều bước).",
+          "Chọn Pessimistic (kèm lock ordering và timeout) khi tranh chấp ghi cao, chi phí rollback/retry lớn, hoặc cần khóa nhiều bản ghi cùng lúc như checkout tồn kho hay xử lý ví tiền."
+        ],
+        "trap": "Quên rằng Optimistic Locking cần có vòng lặp retry ở tầng ngoài @Transactional — nếu retry bên trong cùng một transaction hoặc Persistence Context cũ thì vẫn đọc lại version cũ và tiếp tục thất bại."
+      },
+      {
+        "id": "postgres-sql-cmp-3",
+        "trackId": "postgres-sql",
+        "pair": "Read Committed vs Repeatable Read vs Serializable (PostgreSQL)",
+        "diff": [
+          "Read Committed (mặc định PG): Mỗi câu SQL trong transaction thấy snapshot mới nhất tại thời điểm câu đó bắt đầu; chặn Dirty Read nhưng vẫn có Non-Repeatable Read và Phantom Read.",
+          "Repeatable Read (Snapshot Isolation ở PG): Toàn bộ transaction chia sẻ một snapshot cố định từ câu SQL đầu tiên; chặn cả Dirty, Non-Repeatable và Phantom Read nhưng vẫn có thể dính Write Skew giữa các dòng khác nhau.",
+          "Serializable (SSI ở PG): Theo dõi phụ thuộc đọc/ghi giữa các transaction song song, đảm bảo kết quả tương đương chạy tuần tự tuyệt đối; nếu phát hiện chu trình sẽ abort giao dịch bằng SQLSTATE 40001."
+        ],
+        "when": [
+          "Read Committed phù hợp 90% luồng OLTP thông thường kết hợp Atomic Conditional Update hoặc SELECT ... FOR UPDATE ở điểm tranh chấp.",
+          "Repeatable Read dùng cho báo cáo hoặc xuất đối soát cần đọc nhất quán nhiều bảng tại cùng một thời điểm.",
+          "Serializable chỉ dùng cho luồng tài chính/đặt lịch có ràng buộc liên dòng phức tạp (chống Write Skew) và bắt buộc đã cài cơ chế retry cho lỗi 40001."
+        ],
+        "trap": "Nghĩ nâng mức cô lập lên Repeatable Read là tự động chống được oversell tồn kho — thực tế hai giao dịch cùng kiểm tra rồi ghi vẫn gây serialization error hoặc Write Skew nếu không khóa đúng dòng hoặc dùng điều kiện nguyên tử."
+      },
+      {
+        "id": "postgres-sql-cmp-4",
+        "trackId": "postgres-sql",
+        "pair": "UNION vs UNION ALL",
+        "diff": [
+          "UNION gộp kết quả của các câu SELECT rồi chạy thêm bước Sort hoặc HashAggregate để loại bỏ toàn bộ dòng trùng lặp.",
+          "UNION ALL nối thẳng luồng kết quả từ các câu SELECT mà không cần so sánh hay khử trùng, giữ nguyên cả tốc độ O(n) lẫn thứ tự từng nhánh.",
+          "UNION tiêu tốn nhiều bộ nhớ work_mem (thậm chí spill ra đĩa tạm) và tăng mạnh độ trễ trên tập kết quả lớn."
+        ],
+        "when": [
+          "Luôn ưu tiên UNION ALL làm mặc định, đặc biệt khi gộp dữ liệu từ các phân vùng tách biệt (nhiều tenant schema, tách nhánh OR giữa 2 cột index, gộp bảng hiện tại và bảng archive).",
+          "Chỉ dùng UNION khi nghiệp vụ thực sự yêu cầu tập kết quả duy nhất và dữ liệu giữa các nhánh có thể trùng nhau hoàn toàn."
+        ],
+        "trap": "Viết UNION theo thói quen khi gộp báo cáo multi-tenant hoặc rewrite mệnh đề OR khiến PostgreSQL tốn thêm pha Unique/Sort cực nặng dù dữ liệu các nhánh vốn đã không thể trùng nhau."
+      },
+      {
+        "id": "postgres-sql-cmp-5",
+        "trackId": "postgres-sql",
+        "pair": "B-Tree Index vs GIN Index vs Hash Index",
+        "diff": [
+          "B-Tree: Cây cân bằng đa năng hỗ trợ cả tìm bằng (=), tìm khoảng (<, >, BETWEEN), sắp xếp (ORDER BY) và tiền tố (LIKE 'abc%').",
+          "GIN (Generalized Inverted Index): Chỉ mục đảo ánh xạ từng phần tử bên trong giá trị phức hợp (JSONB key/value, mảng, tsvector, pg_trgm trigram) sang danh sách dòng chứa nó; đọc rất nhanh nhưng ghi nặng và kích thước lớn.",
+          "Hash Index: Băm khóa bằng hàm băm 32-bit, chỉ hỗ trợ duy nhất phép so sánh bằng (=), kích thước gọn cho chuỗi cực dài (như URL/hash) nhưng không hỗ trợ range, sort hay unique constraint."
+        ],
+        "when": [
+          "Chọn B-Tree cho 90% nhu cầu khóa chính, khóa ngoại, lọc theo thời gian, sắp xếp và Composite Index.",
+          "Chọn GIN cho tìm kiếm ILIKE '%abc%' (pg_trgm), lọc thuộc tính trong cột JSONB hoặc chứa phần tử trong mảng PostgreSQL.",
+          "Chỉ cân nhắc Hash Index cho cột giá trị dài chỉ truy vấn đúng phép bằng (=) và không cần sắp xếp."
+        ],
+        "trap": "Tạo B-Tree index cho câu lệnh ILIKE '%keyword%' hoặc cột JSONB rồi thắc mắc vì sao query vẫn Seq Scan — B-Tree không thể tra cứu phần tử bên trong chuỗi hay tài liệu JSON."
+      }
+    ]
+  },
+  {
+    "id": "jpa-jvm-concurrency",
+    "order": 8,
+    "title": "JPA/Hibernate, JVM Internals & Concurrency",
+    "shortTitle": "JPA, JVM & Threads",
+    "category": "production-backend",
+    "accentColor": "#D97706",
+    "iconName": "Cpu",
+    "description": "Đi thẳng vào tầng cơ chế của phỏng vấn Backend Java chuyên sâu: HashMap internals, JVM/GC/OOM debugging, Java Memory Model & ThreadPoolExecutor, Hibernate Persistence Context, N+1, Spring @Transactional Proxy và các bẫy flush production.",
+    "sourceLabel": "MWG & Senior Java Mechanism Deep-Dive",
+    "concepts": [
+      {
+        "id": "jpa-jvm-concurrency-c1",
+        "trackId": "jpa-jvm-concurrency",
+        "moduleName": "M1 - Core Data Structures & JVM",
+        "title": "HashMap Internal Mechanics (Bucket Array, Treeify & Resize)",
+        "level": "basic",
+        "essence": "HashMap là bảng băm dùng kỹ thuật chaining trên mảng bucket có độ dài lũy thừa của 2, tự chuyển đổi danh sách liên kết thành cây đỏ-đen khi đụng độ cao và nhân đôi dung lượng tại ngưỡng tải 0.75.",
+        "mechanism": [
+          "Bên trong HashMap là mảng Node[] table (gọi là bucket) có kích thước n luôn là lũy thừa của 2; khi gọi put, nó trộn 16 bit cao xuống 16 bit thấp bằng công thức h ^ (h >>> 16) rồi tính chỉ số bucket bằng phép AND bit (n - 1) & hash thay cho phép chia lấy dư chậm hơn.",
+          "Khi hai key khác nhau rơi cùng bucket (hash collision), các node được nối thành LinkedList; từ Java 8, nếu một bucket có từ 8 node trở lên VÀ tổng kích thước bảng đạt tối thiểu 64 (MIN_TREEIFY_CAPACITY), bucket đó chuyển thành Red-Black Tree giúp tra cứu trường hợp xấu giảm từ O(n) xuống O(log n) — và chỉ chuyển ngược về list ở ngưỡng 6 để tạo độ trễ (hysteresis).",
+          "Load Factor mặc định 0.75 là điểm cân bằng theo phân phối Poisson (xác suất một bucket đạt 8 phần tử với hash tốt chỉ khoảng 6e-8); khi số phần tử vượt capacity * 0.75, HashMap tạo bảng mới gấp đôi và tách mỗi bucket thành hai danh sách lo/hi chỉ bằng phép kiểm tra 1 bit (hash & oldCap) == 0 mà không cần tính lại hash.",
+          "Khi get, HashMap so sánh hash trước rồi mới tới == và cuối cùng là equals() để chặn sớm, đòi hỏi mọi key phải tuân chặt hợp đồng equals/hashCode và bất biến ở các trường tham gia tính hash."
+        ],
+        "codeSnippet": "// Pre-sizing HashMap đúng công thức để tránh cấp phát & resize lại nhiều lần\nint expectedEntries = 10_000;\nMap<SkuCode, BigDecimal> priceCache = HashMap.newHashMap(expectedEntries); // Java 19+\n// Hoặc Java 17: new HashMap<>((int) Math.ceil(expectedEntries / 0.75) + 1);\n\n// Key bất biến bằng Java record (tự sinh equals/hashCode nhất quán)\npublic record SkuCode(String storeId, String sku) {}\n\n// Công thức lõi trong JDK HashMap:\n// hash = (key == null) ? 0 : (h = key.hashCode()) ^ (h >>> 16);\n// bucketIndex = (table.length - 1) & hash;",
+        "codeLang": "java",
+        "traps": [
+          "Dùng object có thể thay đổi trạng thái (mutable object) làm key rồi sửa field tham gia hashCode() sau khi put: lần get sau sẽ băm sang bucket khác khiến phần tử biến mất vĩnh viễn nhưng vẫn chiếm bộ nhớ (memory leak).",
+          "Dùng HashMap trong môi trường đa luồng: ở Java 7 chèn đầu lúc resize có thể tạo vòng lặp vô hạn làm treo 100% CPU; ở Java 8 tuy đã chuyển sang chèn cuối hết vòng lặp nhưng vẫn mất cập nhật (lost update) và thấy dữ liệu nửa cũ nửa mới.",
+          "Lầm tưởng bucket dài 8 node là lập tức treeify: nếu dung lượng bảng hiện tại nhỏ hơn 64 thì HashMap sẽ ưu tiên resize gấp đôi trước vì chi phí resize rẻ hơn cấu trúc TreeNode nặng gấp đôi Node thường."
+        ],
+        "interviewTip": "Đây là câu hỏi kinh điển dễ rớt nhất nếu chỉ trả lời lưu key-value O(1). Hãy trình bày trôi chảy trong 40 giây đúng 4 ý: mảng bucket 2^k, trộn bit h ^ (h >>> 16) + phép AND, chaining lên Red-Black Tree ở ngưỡng 8/64 (untreeify ở 6), và resize ở load factor 0.75 tách lo/hi bằng bit oldCap. Chủ động nhắc thêm tấn công Hash-Collision DoS là lý do Java 8 thêm treeify.",
+        "diagramId": "hashmap-internals",
+        "tags": [
+          "HashMap",
+          "Red-Black Tree",
+          "Load Factor",
+          "Collections",
+          "MWG"
+        ]
+      },
+      {
+        "id": "jpa-jvm-concurrency-c2",
+        "trackId": "jpa-jvm-concurrency",
+        "moduleName": "M1 - Core Data Structures & JVM",
+        "title": "JVM Memory Model, Classloading & JIT Warmup",
+        "level": "basic",
+        "essence": "JVM tổ chức bộ nhớ tách biệt giữa vùng dùng chung (Heap, Metaspace) và vùng riêng từng thread (Stack, PC Register), nạp class theo cơ chế Parent-First Delegation và tối ưu tốc độ thực thi nhờ trình biên dịch JIT phân tầng.",
+        "mechanism": [
+          "Vùng nhớ dùng chung gồm Heap (chứa mọi Object, chia Young Gen Eden/Survivor và Old Gen), Metaspace (lưu class metadata và constant pool ở native memory ngoài Heap), và Code Cache (lưu mã máy sau JIT); vùng riêng từng thread gồm JVM Stack (stack frame, biến local, tham chiếu object), PC Register và Native Method Stack.",
+          "Classloading đi qua 3 bước Load -> Link (Verify, Prepare, Resolve) -> Initialize (chạy khối static <clinit> đúng 1 lần, được JVM đảm bảo thread-safe); ClassLoader tuân theo Parent-First Delegation (Bootstrap -> Platform -> Application) để ngăn giả mạo các lớp lõi như java.lang.String.",
+          "Khi khởi chạy, bytecode được chạy bằng Interpreter rồi trình biên dịch JIT (C1 nhanh, C2 tối ưu sâu) tự biên dịch các hot method thành mã máy native kèm Inlining và Escape Analysis (object không thoát khỏi method có thể cấp phát thẳng lên Stack hoặc tách thành biến cục bộ bằng Scalar Replacement).",
+          "Object nhỏ được cấp phát cực nhanh trên TLAB (Thread-Local Allocation Buffer) trong Eden theo kiểu bump-the-pointer không cần khóa toàn cục; vì JIT cần vài nghìn lần gọi để warmup, các request đầu tiên ngay sau khi deploy pod thường có độ trễ cao hơn hẳn trạng thái ổn định."
+        ],
+        "codeSnippet": "# Cấu hình JVM an toàn cho container Docker/Kubernetes (chừa RAM cho Metaspace, Stack, Direct Buffer)\njava \\\n  -XX:MaxRAMPercentage=75.0 \\\n  -XX:MaxMetaspaceSize=256m \\\n  -XX:+HeapDumpOnOutOfMemoryError \\\n  -XX:HeapDumpPath=/var/log/dumps/heap.hprof \\\n  -jar app.jar\n\n// Thứ tự khởi tạo: Static Cha -> Static Con -> Instance/Constructor Cha -> Instance/Constructor Con\n// Tránh gọi method bị override trong constructor vì lúc đó field lớp con chưa khởi tạo xong!",
+        "codeLang": "java",
+        "traps": [
+          "Đặt -Xmx bằng đúng memory limit của container Kubernetes (ví dụ container 2GB đặt -Xmx2g): vì tiến trình JVM còn tiêu thụ Metaspace, Thread Stack, Direct Buffer và Code Cache ngoài Heap, tổng RSS sẽ vượt trần và bị Linux OOMKiller giết pod đột ngột.",
+          "Đo hiệu năng (benchmark) Java mà không có pha JIT warmup (không dùng JMH): kết quả chỉ đo pha chạy thông dịch ban đầu hoặc bị JIT tối ưu xóa bỏ dead code làm sai lệch hoàn toàn thực tế.",
+          "Bỏ qua ngưỡng Compressed OOPs ở mốc ~32GB Heap: cấp phát Heap 33GB lại làm mỗi tham chiếu object phình từ 4 byte lên 8 byte khiến dung lượng lưu trữ hiệu dụng còn ít hơn cả Heap 30GB."
+        ],
+        "interviewTip": "Để ghi điểm khi nói về JVM, hãy gắn kiến thức lý thuyết với vận hành production thật: giải thích nguyên nhân cold-start latency sau deploy nhờ JIT tiered warmup, phân biệt StackOverflowError (đệ quy vô hạn trên Stack) với OutOfMemoryError: Java heap space vs Metaspace, và cách đặt MaxRAMPercentage trong Kubernetes.",
+        "diagramId": "jvm-memory",
+        "tags": [
+          "JVM",
+          "ClassLoader",
+          "JIT",
+          "Metaspace",
+          "Kubernetes"
+        ]
+      },
+      {
+        "id": "jpa-jvm-concurrency-c3",
+        "trackId": "jpa-jvm-concurrency",
+        "moduleName": "M1 - Core Data Structures & JVM",
+        "title": "Garbage Collection (GC Roots, G1GC & OOM Heap Dump Debugging)",
+        "level": "intermediate",
+        "essence": "JVM thu gom rác dựa trên khả năng truy cập từ tập GC Roots kết hợp phân thế hệ Young/Old để giảm thời gian dừng ứng dụng, và lỗi OutOfMemoryError phải được chẩn đoán bằng Heap Dump cùng GC log thay vì chỉ tăng RAM.",
+        "mechanism": [
+          "JVM dùng thuật toán Reachability Tracing đi từ các GC Roots (biến cục bộ trên Stack, static fields, active threads, JNI references) chứ không đếm tham chiếu (Reference Counting bị chết với vòng tham chiếu A trỏ B, B trỏ A).",
+          "Dựa trên giả thuyết phần lớn object chết non (Weak Generational Hypothesis), Young Gen dùng thuật toán Copying có chi phí tỉ lệ với số object SỐNG còn lại (rất ít) nên Minor GC cực nhanh; object sống sót qua nhiều chu kỳ mới được thăng cấp lên Old Gen.",
+          "G1GC (mặc định từ JDK 9) chia Heap thành hàng nghìn region đều nhau thay vì vùng liên tục cứng nhắc, theo dõi liên kết liên region bằng Remembered Set và ưu tiên thu gom các region nhiều rác nhất (Garbage-First) nhằm giữ độ trễ dừng trong ngưỡng MaxGCPauseMillis; lưu ý object lớn hơn 50% một region gọi là Humongous sẽ bị cấp thẳng vào Old Gen.",
+          "Quy trình điều tra OOM chuẩn production gồm 4 bước: bật sẵn cờ HeapDumpOnOutOfMemoryError, đọc GC log hoặc jcmd GC.heap_info để phân biệt thiếu heap thật với memory leak/GC thrashing, phân tích file .hprof bằng Eclipse MAT (Dominator Tree) để tìm object giữ nhiều Retained Heap nhất, và dùng Java Flight Recorder (JFR) đo allocation hot path ở overhead ~1%."
+        ],
+        "codeSnippet": "# 1. Kiểm tra nhanh tình trạng Heap và bảng phân bố class trực tiếp trên pod\njcmd <pid> GC.heap_info\njcmd <pid> GC.class_histogram | head -n 25\n\n# 2. Chụp Heap Dump khi nghi ngờ memory leak đang tăng dần\njcmd <pid> GC.heap_dump /tmp/app-leak.hprof\n\n// 3. Ví dụ Memory Leak kinh điển: ThreadLocal không remove() trong Tomcat/Worker Thread Pool\npublic class TenantContext {\n  private static final ThreadLocal<String> CURRENT = new ThreadLocal<>();\n  public static void set(String tenant) { CURRENT.set(tenant); }\n  public static void clear() { CURRENT.remove(); } // BẮT BUỘC gọi trong finally!\n}",
+        "codeLang": "java",
+        "traps": [
+          "Trả lời rằng Java có Garbage Collector nên không thể bị memory leak: thực tế memory leak trong Java xảy ra khi còn strong reference nối tới object không còn giá trị sử dụng (static Map làm cache không giới hạn/không TTL, ThreadLocal quên gọi remove() trong pool, listener không hủy đăng ký).",
+          "Cấp phát liên tục các mảng byte[]/String khổng lồ (như đọc nguyên file 50MB vào RAM thay vì streaming) tạo ra Humongous Allocation trong G1GC, gây phân mảnh Old Gen và kích hoạt Full GC dừng toàn bộ hệ thống.",
+          "Phản xạ xử lý OOM bằng cách tăng -Xmx gấp đôi mà không chụp Heap Dump: nếu là memory leak thật, tăng RAM chỉ trì hoãn thời gian pod chết và làm mỗi đợt Full GC dừng lâu hơn gấp đôi."
+        ],
+        "interviewTip": "Khi gặp câu hỏi về GC và OOM, chốt ngay 2 câu đắt giá: GC dùng Reachability từ GC Roots nên leak trong Java là còn tham chiếu mà không còn dùng, và quy trình xử lý OOM là đọc GC log -> chụp Heap Dump -> soi Dominator Tree trên MAT -> vá gốc (giới hạn cache, clear ThreadLocal, stream payload) chứ không phải tăng -Xmx.",
+        "tags": [
+          "GC",
+          "G1GC",
+          "GC Roots",
+          "Heap Dump",
+          "Memory Leak"
+        ]
+      },
+      {
+        "id": "jpa-jvm-concurrency-c4",
+        "trackId": "jpa-jvm-concurrency",
+        "moduleName": "M2 - Java Memory Model & Concurrency",
+        "title": "Java Memory Model (JMM): volatile vs synchronized vs Atomic & Happens-Before",
+        "level": "intermediate",
+        "essence": "JMM định nghĩa quy tắc Happens-Before để giải quyết vấn đề ẩn dữ liệu trên CPU cache và đảo thứ tự lệnh, nơi volatile chỉ đảm bảo tính nhìn thấy còn synchronized và Atomic/CAS giải quyết trọn vẹn tính nguyên tử.",
+        "mechanism": [
+          "Mỗi lõi CPU có bộ nhớ đệm L1/L2 riêng và cả trình biên dịch JIT lẫn phần cứng đều có thể đảo thứ tự lệnh (Instruction Reordering) để tối ưu; do đó một thread ghi biến mới có thể không bao giờ được thread khác nhìn thấy nếu thiếu rào chắn bộ nhớ.",
+          "Quan hệ Happens-Before đảm bảo mọi thao tác ghi trước sự kiện A chắc chắn hiển thị cho sự kiện B: bao gồm thứ tự cùng thread, unlock rồi lock cùng monitor, ghi volatile rồi đọc volatile, Thread.start()/join(), và khởi tạo các trường final khi kết thúc constructor.",
+          "Từ khóa volatile chèn Memory Barrier đảm bảo Visibility (đọc/ghi thẳng qua bộ nhớ chính) và cấm Reordering quanh biến đó, nhưng KHÔNG đảm bảo Atomicity nên biểu thức count++ (gồm 3 bước đọc -> cộng -> ghi) vẫn mất dữ liệu dưới đa luồng.",
+          "synchronized cung cấp cả Mutual Exclusion lẫn Happens-Before qua object monitor (JVM tự nâng cấp từ Thin Lock CAS sang Heavyweight OS Lock khi tranh chấp cao); các lớp AtomicInteger dùng vòng lặp CAS phần cứng không khóa, còn LongAdder tách thành nhiều ô đếm có padding tránh False Sharing trên cùng cache line 64 byte để đạt thông lượng cực cao."
+        ],
+        "codeSnippet": "// Double-Checked Locking Singleton: BẮT BUỘC có volatile để chặn Instruction Reordering\npublic class PricingEngine {\n  private static volatile PricingEngine instance;\n\n  public static PricingEngine getInstance() {\n    PricingEngine local = instance;\n    if (local == null) {\n      synchronized (PricingEngine.class) {\n        local = instance;\n        if (local == null) {\n          instance = local = new PricingEngine();\n        }\n      }\n    }\n    return local;\n  }\n}\n\n// Bộ đếm cao tải: dùng LongAdder thay vì volatile int (sai) hay AtomicLong (nghẽn CAS)\nprivate final LongAdder checkoutAttempts = new LongAdder();\npublic void recordAttempt() { checkoutAttempts.increment(); }",
+        "codeLang": "java",
+        "traps": [
+          "Khẳng định biến khai báo volatile là đã thread-safe: volatile chỉ an toàn cho cờ trạng thái ghi một chiều (boolean running) hoặc Double-Checked Locking, hoàn toàn sai cho mọi thao tác read-modify-write như tăng biến đếm hay cộng trừ số dư.",
+          "Viết Singleton kiểu Double-Checked Locking mà quên từ khóa volatile: do CPU có thể đảo thứ tự gán tham chiếu trước khi chạy xong constructor, thread khác có thể đọc phải object khởi tạo dở dang.",
+          "Bỏ qua bài toán ABA trên CAS (giá trị đổi A -> B -> A khiến CAS tưởng chưa thay đổi) hoặc quên gọi unlock() trong khối finally khi sử dụng ReentrantLock làm kẹt khóa vĩnh viễn khi có exception."
+        ],
+        "interviewTip": "Khi bị hỏi so sánh volatile và synchronized, hãy bắt đầu từ gốc rễ phần cứng (CPU cache visibility + instruction reordering) và khái niệm Happens-Before, rồi khẳng định thẳng volatile KHÔNG tạo atomicity cho count++. Chủ động mở rộng sang LongAdder chống False Sharing trên cache line 64 byte và pin carrier thread của synchronized trên Java 21 Virtual Thread (ưu tiên ReentrantLock) sẽ tạo ấn tượng vượt chuẩn 2 YOE.",
+        "tags": [
+          "JMM",
+          "Happens-Before",
+          "volatile",
+          "synchronized",
+          "CAS"
+        ]
+      },
+      {
+        "id": "jpa-jvm-concurrency-c5",
+        "trackId": "jpa-jvm-concurrency",
+        "moduleName": "M2 - Java Memory Model & Concurrency",
+        "title": "ThreadPoolExecutor & CompletableFuture Async Pipelines",
+        "level": "intermediate",
+        "essence": "ThreadPoolExecutor điều phối task theo đúng trình tự corePoolSize -> workQueue -> maximumPoolSize -> RejectionPolicy, đòi hỏi hàng đợi có giới hạn và executor riêng cho tác vụ I/O để tránh OOM và chết nghẽn pool chung.",
+        "mechanism": [
+          "Thứ tự nhận việc chính xác của ThreadPoolExecutor: (1) nếu số thread đang chạy < corePoolSize thì tạo ngay thread mới; (2) nếu đã đủ core thì đẩy task vào workQueue; (3) chỉ khi workQueue ĐẦY và số thread < maximumPoolSize mới tạo thêm thread tới mức max; (4) khi cả queue và max đều đầy mới gọi RejectedExecutionHandler.",
+          "Các factory tiện lợi như Executors.newFixedThreadPool() dùng ngầm LinkedBlockingQueue có dung lượng Integer.MAX_VALUE (không giới hạn), khiến maximumPoolSize trở nên vô nghĩa và hàng đợi phình tới OutOfMemoryError khi downstream chậm.",
+          "Khi dùng CompletableFuture, các hàm có hậu tố Async (supplyAsync, thenApplyAsync) mặc định chạy trên ForkJoinPool.commonPool() dùng chung toàn JVM (cùng với parallelStream); đẩy tác vụ blocking I/O (gọi HTTP/DB) vào commonPool sẽ làm treo toàn bộ ứng dụng, vì vậy luôn phải truyền custom bounded Executor và gắn orTimeout.",
+          "Tối ưu kích cỡ pool dựa vào loại tác vụ (CPU-bound quanh số core + 1; I/O-bound cao hơn dựa trên tỉ lệ wait/compute và kiểm chứng bằng định luật Little: concurrency = RPS * latency) kết hợp graceful shutdown (shutdown -> awaitTermination -> shutdownNow)."
+        ],
+        "codeSnippet": "// Cấu hình ThreadPoolExecutor chuẩn production: bounded queue + backpressure + đặt tên thread\nExecutorService llmExecutor = new ThreadPoolExecutor(\n    8, 16, 60L, TimeUnit.SECONDS,\n    new ArrayBlockingQueue<>(200),\n    r -> new Thread(r, \"ai-provider-worker-\" + counter.incrementAndGet()),\n    new ThreadPoolExecutor.CallerRunsPolicy()\n);\n\n// Pipeline bất đồng bộ an toàn: luôn truyền custom executor + timeout + xử lý lỗi\nCompletableFuture<PriceQuote> quoteFuture = CompletableFuture\n    .supplyAsync(() -> pricingClient.fetchQuote(sku), llmExecutor)\n    .orTimeout(2, TimeUnit.SECONDS)\n    .exceptionally(ex -> PriceQuote.fallback(sku));",
+        "codeLang": "java",
+        "traps": [
+          "Dùng Executors.newFixedThreadPool hoặc newCachedThreadPool trong production: cái đầu tạo unbounded queue gây OOM, cái sau tạo tối đa Integer.MAX_VALUE thread làm cạn bộ nhớ OS và crash JVM khi có spike traffic.",
+          "Gọi CompletableFuture.supplyAsync(...) hoặc parallelStream() cho lời gọi mạng/DB mà không truyền custom Executor, làm cạn kiệt ForkJoinPool.commonPool() ảnh hưởng chéo tới mọi tính năng khác.",
+          "Bắt InterruptedException rồi nuốt im mà không gọi lại Thread.currentThread().interrupt(), khiến ứng dụng không thể phản hồi tín hiệu dừng (SIGTERM) khi Kubernetes rolling update."
+        ],
+        "interviewTip": "Đọc chính xác 4 bước của ThreadPoolExecutor trước khi người phỏng vấn hỏi follow-up, rồi chủ động vạch trần cái bẫy unbounded queue của Executors.newFixedThreadPool và cách CallerRunsPolicy tạo backpressure tự nhiên. Có thể liên hệ thực tế tại Quapp khi gọi nhiều LLM provider song song có failover và timeout riêng để không khóa luồng servlet chính.",
+        "tags": [
+          "ThreadPoolExecutor",
+          "CompletableFuture",
+          "Backpressure",
+          "Concurrency"
+        ]
+      },
+      {
+        "id": "jpa-jvm-concurrency-c6",
+        "trackId": "jpa-jvm-concurrency",
+        "moduleName": "M3 - Hibernate, JPA & Spring Transactions",
+        "title": "Hibernate Persistence Context, 1st-Level Cache & Entity States",
+        "level": "intermediate",
+        "essence": "Persistence Context đóng vai trò 1st-Level Cache gắn liền vòng đời EntityManager/Transaction, quản lý 4 trạng thái Entity và tự động phát hiện thay đổi bằng Dirty Checking để đồng bộ xuống DB lúc flush.",
+        "mechanism": [
+          "Persistence Context là bản đồ ánh xạ trong RAM tồn tại mặc định theo từng transaction (1st-Level Cache): gọi findById() nhiều lần cùng một ID trong cùng transaction chỉ thực thi đúng 1 câu SELECT và trả về cùng một tham chiếu object Java (identity guarantee).",
+          "Mọi Entity trải qua 4 trạng thái: Transient (mới new, chưa gắn DB), Managed (đang được Persistence Context theo dõi sau persist/find/merge), Detached (sau khi transaction đóng hoặc gọi detach/clear), và Removed (đã gọi remove chờ DELETE lúc flush).",
+          "Cơ chế Dirty Checking lưu bản sao snapshot trạng thái ban đầu của mọi Managed Entity; đến lúc flush, Hibernate tự so sánh từng field hiện tại với snapshot để sinh câu SQL UPDATE chỉ khi có thay đổi — vì vậy gọi repository.save() trên entity đang Managed là hoàn toàn thừa.",
+          "Khi xử lý batch hàng chục nghìn bản ghi trong một transaction, mọi entity load lên đều bị ghim lại trong Persistence Context gây phình RAM và làm Dirty Checking chậm theo cấp số nhân; phải gọi entityManager.flush() và entityManager.clear() định kỳ theo từng lô (ví dụ mỗi 500 dòng)."
+        ],
+        "codeSnippet": "// Batch update an toàn không phình Persistence Context\n@Transactional\npublic void deactivateExpiredCoupons(List<UUID> couponIds) {\n  int batchSize = 500;\n  for (int i = 0; i < couponIds.size(); i++) {\n    CouponEntity coupon = entityManager.find(CouponEntity.class, couponIds.get(i));\n    if (coupon != null) {\n      coupon.setActive(false); // Managed entity: Dirty Checking tự sinh UPDATE\n    }\n    if ((i + 1) % batchSize == 0) {\n      entityManager.flush();\n      entityManager.clear(); // Giải phóng 1st-Level Cache tránh OOM\n    }\n  }\n}\n\n// Bật batch insert JDBC: dùng GenerationType.SEQUENCE thay vì IDENTITY",
+        "codeLang": "java",
+        "traps": [
+          "Dùng GenerationType.IDENTITY (SERIAL/BIGSERIAL) trên PostgreSQL khiến Hibernate bị vô hiệu hóa hoàn toàn JDBC batch insert vì phải gửi từng câu INSERT ngay lập tức để lấy ID tự tăng về làm khóa cho Persistence Context.",
+          "Cài đặt equals()/hashCode() trên JPA Entity dựa vào @Id tự sinh: khi entity ở trạng thái Transient (id = null) rồi đưa vào HashSet, sau khi persist có id mới làm đổi hashCode và entity biến mất khỏi HashSet.",
+          "Giữ bật spring.jpa.open-in-view=true (OSIV mặc định của Spring Boot) để né LazyInitializationException: điều này giữ nguyên kết nối DB suốt cả pha render JSON/HTTP gây cạn kiệt HikariCP pool dưới tải cao."
+        ],
+        "interviewTip": "Hãy nêu 3 chi tiết chứng tỏ bạn thực sự hiểu tầng ruột Hibernate: Dirty Checking tự cập nhật Managed entity không cần gọi save(), dùng @Transactional(readOnly = true) giúp Hibernate bỏ snapshot Dirty Checking tiết kiệm RAM/CPU, và luôn tắt open-in-view=false trên production kết hợp DTO/fetch tường minh.",
+        "tags": [
+          "Hibernate",
+          "Persistence Context",
+          "Dirty Checking",
+          "1st-Level Cache"
+        ]
+      },
+      {
+        "id": "jpa-jvm-concurrency-c7",
+        "trackId": "jpa-jvm-concurrency",
+        "moduleName": "M3 - Hibernate, JPA & Spring Transactions",
+        "title": "Solving N+1 Query Problem (JOIN FETCH vs @EntityGraph vs @BatchSize + Pagination Trap)",
+        "level": "advanced",
+        "essence": "Bài toán N+1 phát sinh khi tải N bản ghi cha rồi duyệt quan hệ LAZY trong vòng lặp sinh thêm N câu SELECT lẻ, và cách xử lý đúng phụ thuộc chặt chẽ vào việc truy vấn có phân trang trên collection hay chỉ đọc DTO.",
+        "mechanism": [
+          "Khi chạy 1 câu SELECT lấy N đơn hàng (Order) có quan hệ @OneToMany(fetch = LAZY) với OrderItem, mỗi lần vòng lặp gọi order.getItems() sẽ kích hoạt Hibernate bắn thêm 1 câu SQL riêng — với 100 đơn sẽ thành 101 câu truy vấn làm tăng vọt độ trễ mạng và tải DB.",
+          "JOIN FETCH trong JPQL hoặc @EntityGraph gom toàn bộ thành 1 câu SQL LEFT JOIN duy nhất, nhưng có 2 cái bẫy chết người: không thể fetch đồng thời 2 collection dạng List (nổ MultipleBagFetchException) và tuyệt đối KHÔNG kết hợp JOIN FETCH collection với phân trang Pageable.",
+          "Bẫy Pagination (HHH000104): khi JOIN FETCH một @OneToMany kèm LIMIT/OFFSET, số dòng SQL bị nhân bản theo số item nên Hibernate KHÔNG gửi LIMIT xuống DB mà tải TOÀN BỘ bảng lên RAM JVM rồi mới cắt trang trong bộ nhớ — dễ gây OOM trên bảng lớn.",
+          "Ba giải pháp chuẩn theo ngữ cảnh: (1) chỉ đọc dữ liệu hiển thị -> dùng DTO Projection (SELECT new ...) rẻ nhất; (2) cần phân trang kèm collection -> tách 2 bước (query trang danh sách ID bằng LIMIT/OFFSET trước, rồi JOIN FETCH theo WHERE o.id IN :ids) hoặc bật @BatchSize / hibernate.default_batch_fetch_size; (3) không phân trang 1 collection -> dùng JOIN FETCH / @EntityGraph."
+        ],
+        "codeSnippet": "// Giải pháp 2 bước chuẩn cho phân trang có collection (tránh HHH000104 OOM)\npublic Page<OrderEntity> findOrdersPageWithItems(Pageable pageable) {\n  // Bước 1: phân trang chuẩn bằng SQL LIMIT/OFFSET chỉ lấy danh sách ID\n  Page<UUID> idPage = orderRepo.findOrderIds(pageable);\n  if (idPage.isEmpty()) {\n    return Page.empty(pageable);\n  }\n  // Bước 2: tải đầy đủ entity + items trong đúng 1 câu JOIN FETCH theo list ID\n  List<OrderEntity> orders = orderRepo.findWithItemsByIdIn(idPage.getContent());\n  return new PageImpl<>(orders, pageable, idPage.getTotalElements());\n}\n\n// Hoặc dùng @BatchSize trên collection để Hibernate gộp thành WHERE order_id IN (?, ?, ...)\n@OneToMany(mappedBy = \"order\", fetch = FetchType.LAZY)\n@BatchSize(size = 50)\nprivate List<OrderItemEntity> items = new ArrayList<>();",
+        "codeLang": "java",
+        "traps": [
+          "Đổi quan hệ @ManyToOne hoặc @OneToMany sang FetchType.EAGER để sửa N+1: EAGER kéo theo toàn bộ cây quan hệ ở mọi truy vấn kể cả khi không dùng tới và vẫn nổ N+1 khi chạy JPQL query.",
+          "Dùng JOIN FETCH collection chung với Pageable mà bỏ qua dòng cảnh báo HHH000104: firstResult/maxResults specified with collection fetch; applying in memory trong log, dẫn tới tải hàng triệu bản ghi vào Heap gây OOM.",
+          "Dùng Page<T> cho màn hình cuộn vô hạn (infinite scroll) khiến Spring Data tự bắn thêm một câu COUNT(*) nặng nề trên toàn bảng; lúc đó hãy chuyển sang Slice<T> để chỉ tải limit + 1 dòng."
+        ],
+        "interviewTip": "Đừng bao giờ trả lời ngắn ngủn 'em dùng JOIN FETCH để sửa N+1'. Hãy chia rõ theo 3 tình huống (chỉ đọc -> DTO Projection, không phân trang -> JOIN FETCH/@EntityGraph, có phân trang -> 2-step ID fetch hoặc @BatchSize) và chủ động gọi tên mã cảnh báo HHH000104 cùng cách phát hiện sớm N+1 bằng hibernate.generate_statistics hoặc đếm query trong integration test.",
+        "tags": [
+          "N+1",
+          "JOIN FETCH",
+          "EntityGraph",
+          "BatchSize",
+          "HHH000104"
+        ]
+      },
+      {
+        "id": "jpa-jvm-concurrency-c8",
+        "trackId": "jpa-jvm-concurrency",
+        "moduleName": "M3 - Hibernate, JPA & Spring Transactions",
+        "title": "Spring @Transactional Internals: Proxy, Self-Invocation Trap & Rollback Rules",
+        "level": "advanced",
+        "essence": "@Transactional vận hành thông qua Spring AOP Proxy bao bọc bean từ bên ngoài, nên gọi nội bộ trong cùng class sẽ làm mất hoàn toàn transaction, còn Checked Exception mặc định vẫn bị commit nếu không khai báo rollbackFor.",
+        "mechanism": [
+          "Trong pha BeanPostProcessor.postProcessAfterInitialization, Spring tạo một AOP Proxy (CGLIB subclass mặc định ở Spring Boot hoặc JDK Dynamic Proxy nếu cấu hình interface) bọc quanh target bean; proxy chặn lời gọi đến từ bean khác để mở kết nối/transaction qua TransactionInterceptor và quyết định commit hay rollback sau khi hàm kết thúc.",
+          "Bẫy Self-Invocation: khi method A gọi trực tiếp this.methodB() trong cùng một class, lời gọi đi thẳng vào đối tượng thật chứ không đi qua proxy bên ngoài, khiến @Transactional, @Async hay @Cacheable trên methodB hoàn toàn vô hiệu (tương tự khi đặt trên method private, static hoặc final).",
+          "Luật Rollback mặc định của Spring chỉ tự động rollback khi ném Unchecked Exception (RuntimeException và Error); nếu ném Checked Exception (như IOException hoặc custom checked exception), Spring sẽ COMMIT toàn bộ thay đổi trước đó trừ khi chỉ định rõ @Transactional(rollbackFor = Exception.class).",
+          "Propagation cần phân biệt sắc nét: REQUIRED (mặc định, tham gia transaction ngoài — nếu hàm con ném lỗi và hàm cha catch lại không rethrow, transaction chung vẫn đã bị đánh dấu rollback-only và nổ UnexpectedRollbackException lúc commit) và REQUIRES_NEW (tạm treo transaction ngoài, mượn thêm DB connection thứ 2 — dễ gây cạn HikariCP pool và tự deadlock trên cùng dòng dữ liệu)."
+        ],
+        "codeSnippet": "// SỬA Self-Invocation: tách method @Transactional sang bean riêng + đặt rollbackFor tường minh\n@Service\npublic class CheckoutOrchestrator {\n  private final OrderPersistenceService persistenceService;\n  private final ApplicationEventPublisher eventPublisher;\n\n  public OrderResult placeOrder(CheckoutCommand cmd) {\n    // Gọi qua bean khác -> ĐI QUA AOP PROXY -> @Transactional hoạt động đúng\n    OrderResult result = persistenceService.saveOrderAtomically(cmd);\n    return result;\n  }\n}\n\n@Service\npublic class OrderPersistenceService {\n  @Transactional(rollbackFor = Exception.class)\n  public OrderResult saveOrderAtomically(CheckoutCommand cmd) {\n    // Chỉ ghi DB + ghi bảng Outbox; TUYỆT ĐỐI không gọi HTTP cổng thanh toán/email ở đây\n    return ...;\n  }\n}",
+        "codeLang": "java",
+        "traps": [
+          "Gọi API HTTP bên thứ ba (như Stripe, cổng thanh toán, AWS SES, LLM) bên trong một method @Transactional: kết nối DB và row lock bị giữ suốt thời gian chờ mạng (vài giây đến timeout), làm sập connection pool rất nhanh.",
+          "Đặt @Transactional kết hợp @Async rồi kỳ vọng transaction cha lan sang luồng con: transaction context gắn vào ThreadLocal của luồng gọi nên không bao giờ tự truyền sang luồng khác.",
+          "Bắt RuntimeException từ một hàm con REQUIRED rồi nuốt lỗi để trả fallback trong hàm cha: hàm con đã mark transaction là rollback-only nên cuối hàm cha khi Spring gọi commit sẽ nổ UnexpectedRollbackException."
+        ],
+        "interviewTip": "Đây là câu hỏi gần như chắc chắn xuất hiện (90%) ở mọi vòng Java Spring. Trình bày gọn gàng đủ 4 tầng: cơ chế CGLIB/JDK AOP Proxy -> bẫy Self-Invocation + private/final -> luật rollback Checked vs Unchecked -> không gọi I/O mạng trong transaction (dùng Outbox hoặc @TransactionalEventListener AFTER_COMMIT).",
+        "diagramId": "spring-proxy",
+        "tags": [
+          "@Transactional",
+          "Spring AOP",
+          "Self-Invocation",
+          "Propagation",
+          "Proxy"
+        ]
+      },
+      {
+        "id": "jpa-jvm-concurrency-c9",
+        "trackId": "jpa-jvm-concurrency",
+        "moduleName": "M3 - Hibernate, JPA & Spring Transactions",
+        "title": "Hibernate Flush Timing, @PostUpdate & Updatable=false Production Pitfalls",
+        "level": "advanced",
+        "essence": "Hibernate trì hoãn gửi SQL tới thời điểm Flush và âm thầm bỏ qua các cột đánh dấu updatable = false, tạo ra những lỗi ghi nhận im lặng cực khó phát hiện ở ranh giới mapping JPA và vòng đời sự kiện giao dịch.",
+        "mechanism": [
+          "Ở chế độ mặc định FlushModeType.AUTO, Hibernate không bắn SQL UPDATE ngay khi gọi setter mà đợi tới lúc chạy câu JPQL liên quan tới bảng đó hoặc ngay trước khi Transaction commit; các JPA callback như @PostUpdate chạy ngay sau pha flush SQL NHƯNG TRƯỚC KHI transaction thực sự commit xuống DB.",
+          "Nếu phát sự kiện bất đồng bộ (message queue, cache invalidation, billing aggregation) ngay trong @PostUpdate hoặc giữa thân method @Transactional, luồng consumer khác sẽ đọc phải dữ liệu cũ (do MVCC chưa thấy bản ghi chưa commit) hoặc xử lý sự kiện ma nếu giao dịch cha bị rollback ở bước cuối.",
+          "Thuộc tính @Column(updatable = false) chỉ thị Hibernate loại bỏ hoàn toàn cột đó khỏi câu lệnh SQL UPDATE sinh ra; mọi thay đổi qua setter trên cột này vẫn commit hoàn hảo, không báo lỗi, không ghi cảnh báo nhưng giá trị trong DB giữ nguyên bất biến.",
+          "Cách xử lý đúng chuẩn cho các tác vụ sau ghi là phát Spring Domain Event qua ApplicationEventPublisher và lắng nghe bằng @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT) (kèm @Transactional(propagation = Propagation.REQUIRES_NEW) nếu listener cần mở giao dịch ghi mới), luôn kèm regression test fail trước khi sửa."
+        ],
+        "codeSnippet": "// 1. Cái bẫy im lặng ở Quapp Billing: updatable = false khiến Hibernate bỏ qua cột lúc UPDATE\n@Column(name = \"usage_seconds\", nullable = false, updatable = true) // Trước đó bị đặt false!\nprivate long usageSeconds;\n\n// 2. Chỉ phát sự kiện ghi nhận/cập nhật cache SAU KHI transaction chính đã COMMIT thật sự\n@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)\n@Transactional(propagation = Propagation.REQUIRES_NEW)\npublic void onJobFinished(JobFinishedEvent event) {\n  usageMeteringService.recordBillableUsage(event.jobId(), event.durationSeconds());\n}",
+        "codeLang": "java",
+        "traps": [
+          "Gọi DB UPDATE trong listener gắn @TransactionalEventListener(AFTER_COMMIT) mà quên thêm @Transactional(propagation = REQUIRES_NEW): vì transaction cũ đã kết thúc commit rồi nên mọi lệnh save/update mới sẽ bị bỏ qua im lặng không hề flush xuống DB.",
+          "Chỉnh sửa trực tiếp vào entity rồi dùng JPQL @Modifying(clearAutomatically = false) cập nhật song song cùng bảng trong 1 transaction: 1st-Level Cache vẫn giữ giá trị cũ gây dữ liệu stale khi đọc lại trong cùng giao dịch.",
+          "Khi thấy lệnh update chạy thành công không lỗi mà DB không đổi lại chỉ đi debug logic tính toán thay vì kiểm tra ngay câu SQL thật sinh ra, mapping @Column(updatable = false) và ranh giới @Transactional."
+        ],
+        "interviewTip": "Đây chính là câu chuyện STAR ấn tượng nhất trong CV Quapp của bạn: pipeline usage metering/billing từng ghi 0 cho mọi job dù 4 lần sửa trước đó đều thất bại. Hãy kể theo trình tự điều tra sắc bén: dựng test tái hiện -> lần ngược đường ghi phát hiện 4 lỗi chồng nhau tại mapping JPA (updatable = false làm update im lặng) và thứ tự ghi trước commit -> sắp xếp lại luồng ghi theo event AFTER_COMMIT -> viết regression test fail trước khi sửa để khôi phục 100% billing. Trong phỏng vấn bán lẻ, chốt ngay rằng đây đúng là lớp bug gây lệch doanh thu và đối soát cuối ngày.",
+        "tags": [
+          "Hibernate Flush",
+          "updatable=false",
+          "AFTER_COMMIT",
+          "Quapp",
+          "Billing"
+        ]
+      }
+    ],
+    "comparisons": [
+      {
+        "id": "jpa-jvm-concurrency-cmp-1",
+        "trackId": "jpa-jvm-concurrency",
+        "pair": "HashMap vs ConcurrentHashMap vs Hashtable",
+        "diff": [
+          "HashMap: Không đồng bộ, cho phép 1 key null và nhiều value null, nhanh nhất cho luồng đơn nhưng sai dữ liệu khi ghi song song.",
+          "ConcurrentHashMap (Java 8): Không dùng khóa toàn bảng; dùng CAS khi chèn vào bucket rỗng và synchronized chỉ trên node đầu của bucket bị đụng độ; thao tác get() hoàn toàn không khóa (volatile read), resize hợp tác đa luồng, không cho phép key/value null.",
+          "Hashtable (legacy): Khóa synchronized toàn bộ mọi method trên cả đối tượng map khiến mọi thao tác đọc và ghi bị xếp hàng tuần tự, hiệu năng rất kém."
+        ],
+        "when": [
+          "Chọn HashMap cho dữ liệu cục bộ trong phạm vi một request/method hoặc cấu trúc chỉ đọc sau khi khởi tạo xong.",
+          "Chọn ConcurrentHashMap khi nhiều thread cùng đọc và cập nhật chung bộ nhớ (cache trong JVM, registry handler, bộ đếm theo key).",
+          "Không dùng Hashtable trong mã nguồn mới."
+        ],
+        "trap": "Nghĩ dùng ConcurrentHashMap rồi thì đoạn code if (!map.containsKey(k)) { map.put(k, v); } là nguyên tử — hai lời gọi rời nhau vẫn có race condition; bắt buộc dùng phương thức nguyên tử computeIfAbsent hoặc putIfAbsent."
+      },
+      {
+        "id": "jpa-jvm-concurrency-cmp-2",
+        "trackId": "jpa-jvm-concurrency",
+        "pair": "volatile vs synchronized vs ReentrantLock",
+        "diff": [
+          "volatile: Không khóa, chỉ đảm bảo Visibility giữa các lõi CPU và chặn đảo thứ tự lệnh; KHÔNG đảm bảo Atomicity cho phép tính phức hợp.",
+          "synchronized: Khóa monitor tích hợp ở mức JVM (tự nhả khóa khi thoát khối hoặc có exception), cung cấp cả Atomicity lẫn Visibility nhưng không đặt được timeout hay ngắt khi đang chờ khóa.",
+          "ReentrantLock: Cài đặt trên AQS (AbstractQueuedSynchronizer), bổ sung tryLock(timeout), lockInterruptibly(), chế độ fair/unfair, nhiều Condition riêng biệt và thân thiện với Java 21 Virtual Thread (không pin carrier thread), nhưng bắt buộc tự gọi unlock() trong finally."
+        ],
+        "when": [
+          "Dùng volatile cho cờ trạng thái đơn giản (volatile boolean shutdown) hoặc kết hợp Double-Checked Locking.",
+          "Dùng synchronized cho đoạn critical section ngắn, đơn giản trên thread truyền thống.",
+          "Dùng ReentrantLock khi cần tránh treo vô hạn bằng tryLock(timeout), cần nhiều điều kiện đợi (Condition) hoặc chạy trên Java 21 Virtual Threads."
+        ],
+        "trap": "Dùng synchronized bao quanh thao tác I/O chặn trên Java 21 Virtual Thread gây hiện tượng pinning làm kẹt carrier thread; hoặc quên khối finally khi dùng ReentrantLock khiến khóa bị giữ vĩnh viễn khi xảy ra ngoại lệ."
+      },
+      {
+        "id": "jpa-jvm-concurrency-cmp-3",
+        "trackId": "jpa-jvm-concurrency",
+        "pair": "JOIN FETCH vs @BatchSize",
+        "diff": [
+          "JOIN FETCH: Gom thành đúng 1 câu SQL JOIN lấy cả cha lẫn con ngay lập tức, giảm số round-trip xuống 1 nhưng làm nhân bản dữ liệu cha (Cartesian product) và phá hỏng phân trang SQL trên collection.",
+          "@BatchSize (hoặc default_batch_fetch_size): Giữ nguyên chiến lược LAZY nhưng khi truy cập phần tử đầu tiên, Hibernate gom nhiều khóa cha tải một lượt bằng câu WHERE parent_id IN (?, ?, ...) giảm N+1 xuống còn 1 + ceil(N / batchSize) truy vấn.",
+          "@BatchSize tương thích hoàn toàn với phân trang Pageable và an toàn khi một entity có nhiều collection @OneToMany."
+        ],
+        "when": [
+          "Chọn JOIN FETCH (hoặc @EntityGraph) khi tải chi tiết 1 bản ghi cha cùng 1 collection con, hoặc danh sách không phân trang.",
+          "Chọn @BatchSize (hoặc kỹ thuật 2-step ID fetch) khi truy vấn có phân trang Pageable hoặc cần nạp nhiều quan hệ collection song song."
+        ],
+        "trap": "Dùng JOIN FETCH trên 2 collection List cùng lúc trong một câu JPQL làm Hibernate ném ngay MultipleBagFetchException, hoặc ghép JOIN FETCH collection với Pageable gây HHH000104 phân trang trong RAM."
+      },
+      {
+        "id": "jpa-jvm-concurrency-cmp-4",
+        "trackId": "jpa-jvm-concurrency",
+        "pair": "Propagation.REQUIRED vs Propagation.REQUIRES_NEW",
+        "diff": [
+          "REQUIRED (mặc định): Tham gia chung vào transaction đang mở của hàm gọi (dùng chung 1 DB connection); cả cha và con cùng commit hoặc cùng rollback thành một khối thống nhất.",
+          "REQUIRES_NEW: Tạm treo (suspend) transaction bên ngoài, mở một transaction hoàn toàn mới trên một DB connection thứ hai; kết quả commit/rollback của hàm con độc lập với hàm cha.",
+          "REQUIRES_NEW nhân đôi số kết nối DB cần thiết đồng thời trên cùng một request."
+        ],
+        "when": [
+          "Chọn REQUIRED cho đa số nghiệp vụ chính cần bảo toàn tính nguyên tử tất cả cùng thành công hoặc cùng hủy.",
+          "Chọn REQUIRES_NEW cho ghi log kiểm toán (audit log) phải lưu lại kể cả khi nghiệp vụ chính fail, hoặc bên trong @TransactionalEventListener(AFTER_COMMIT) sau khi transaction chính đã đóng."
+        ],
+        "trap": "Gọi REQUIRES_NEW trên cùng một dòng dữ liệu mà transaction cha đang khóa ghi sẽ gây tự deadlock (self-deadlock) ngay trên chính 1 request; hoặc dưới tải cao khi HikariCP pool đầy sẽ gây connection pool starvation deadlock."
+      },
+      {
+        "id": "jpa-jvm-concurrency-cmp-5",
+        "trackId": "jpa-jvm-concurrency",
+        "pair": "JVM Heap vs Thread Stack",
+        "diff": [
+          "Heap: Vùng nhớ dùng chung cho toàn bộ các thread trong JVM, lưu toàn bộ Object và mảng cấp phát động; được quản lý và thu gom bởi Garbage Collector, cạn gây OutOfMemoryError.",
+          "Stack: Vùng nhớ riêng biệt cho từng thread (mặc định ~1MB mỗi thread), lưu stack frame của lời gọi hàm, biến cục bộ primitive và địa chỉ tham chiếu trỏ tới Object trên Heap; tự giải phóng tức thì theo cơ chế LIFO khi hàm return, cạn gây StackOverflowError.",
+          "Truy cập Stack cực nhanh và tự nhiên thread-safe, trong khi dữ liệu trên Heap đòi hỏi đồng bộ hóa (JMM/lock) khi chia sẻ giữa nhiều thread."
+        ],
+        "when": [
+          "Hiểu ranh giới Heap vs Stack giúp giải thích tại sao Java luôn truyền tham trị (pass-by-value của địa chỉ tham chiếu trên Stack) và vì sao biến local không cần synchronized.",
+          "Khi cấu hình kích thước pod container, luôn phải tính tổng bộ nhớ Stack = số lượng thread * -Xss cộng thêm vào bên ngoài -Xmx Heap."
+        ],
+        "trap": "Tưởng biến tham chiếu object nằm trên Heap luôn bị chia sẻ hoặc tưởng tạo nhiều thread chỉ tốn RAM trên Heap — mỗi thread OS mới cấp phát riêng một vùng Stack ngoài Heap, tạo hàng nghìn thread sẽ làm vỡ bộ nhớ container ngay cả khi Heap còn trống."
+      }
+    ]
+  },
+  {
+    "id": "security-react-sysdesign",
+    "order": 9,
+    "title": "Web Security, React/TS, Retail System Design & Core DSA",
+    "shortTitle": "Security, React & Design",
+    "category": "production-backend",
+    "accentColor": "#E11D48",
+    "iconName": "ShieldCheck",
+    "description": "Chuỗi kỹ năng full-stack và thiết kế hệ thống thực chiến: JWT/Session/WebSocket auth, OWASP phòng thủ, React 18 & TypeScript an toàn kiểu, chống oversell & Flash Sale, Idempotency Key 409, Transactional Outbox, Caching 2 tầng và 5 mẫu DSA trọng tâm.",
+    "sourceLabel": "Full-Stack & Retail System Design",
+    "concepts": [
+      {
+        "id": "security-react-sysdesign-c1",
+        "trackId": "security-react-sysdesign",
+        "moduleName": "M1 - Web Security & Real-Time Auth",
+        "title": "JWT vs Session Cookie & WebSocket/STOMP Authentication",
+        "level": "basic",
+        "essence": "Session lưu trạng thái trên server giúp thu hồi tức thì còn JWT stateless giảm tải tra cứu nhưng cần chiến lược revoke riêng; riêng WebSocket/STOMP bắt buộc phải xác thực ngay tại tầng frame vì các gói tin sau handshake bỏ qua HTTP Filter Chain.",
+        "mechanism": [
+          "Session Cookie tạo session ID ngẫu nhiên lưu trong Redis/DB phía server và gắn cờ HttpOnly (chặn JS đọc chống XSS), Secure (chỉ HTTPS), SameSite=Lax/Strict (chống CSRF); muốn đăng xuất hay khóa tài khoản chỉ cần xóa bản ghi session trên Redis.",
+          "JWT gồm 3 phần Header.Payload.Signature mã hóa Base64URL: payload KHÔNG hề được mã hóa bí mật mà chỉ được ký số để chống sửa đổi; server bắt buộc kiểm tra chữ ký, thuật toán alg (chặn lỗ hổng alg: none), hạn dùng exp, iss và aud.",
+          "Vì JWT có bản chất stateless nên không thể thu hồi trước khi hết hạn; thiết kế thực tế là Access Token sống rất ngắn (5 đến 15 phút) kết hợp Refresh Token Rotation lưu DB/Redis (hoặc kiểm tra token_version / blacklist trên Redis khi đăng xuất khẩn cấp).",
+          "Với WebSocket/STOMP trên Spring Boot, chuỗi HTTP SecurityFilterChain chỉ chạy lúc HTTP Upgrade Handshake ban đầu; mọi STOMP frame sau đó (CONNECT, SUBSCRIBE, SEND) đi thẳng qua message broker, nên bắt buộc cài ChannelInterceptor kiểm tra JWT ngay ở StompCommand.CONNECT và gán Principal cùng kiểm tra quyền subscribe topic."
+        ],
+        "codeSnippet": "// Xác thực JWT ngay tại STOMP CONNECT frame (đóng lỗ hổng bỏ qua HTTP Filter Chain)\n@Component\npublic class StompJwtAuthInterceptor implements ChannelInterceptor {\n  private final JwtDecoder jwtDecoder;\n\n  @Override\n  public Message<?> preSend(Message<?> message, MessageChannel channel) {\n    StompHeaderAccessor accessor =\n        MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);\n    if (accessor != null && StompCommand.CONNECT.equals(accessor.getCommand())) {\n      String bearer = accessor.getFirstNativeHeader(\"Authorization\");\n      if (bearer == null || !bearer.startsWith(\"Bearer \")) {\n        throw new AccessDeniedException(\"Missing JWT on STOMP CONNECT frame\");\n      }\n      Jwt jwt = jwtDecoder.decode(bearer.substring(7));\n      accessor.setUser(new JwtAuthenticationToken(jwt, extractAuthorities(jwt)));\n    }\n    return message;\n  }\n}",
+        "codeLang": "java",
+        "traps": [
+          "Lưu JWT vào localStorage trên trình duyệt rồi cho rằng an toàn hơn cookie: bất kỳ lỗ hổng XSS nào từ thư viện bên thứ ba cũng có thể chạy localStorage.getItem() để đánh cắp toàn bộ token.",
+          "Đặt thông tin nhạy cảm (mật khẩu, số CMND, bí mật thanh toán) vào JWT payload vì tưởng chữ ký đã mã hóa nội dung — bất cứ ai cũng có thể giải mã Base64 payload trong 1 giây.",
+          "Chỉ bật Spring Security HTTP cho endpoint /ws mà không chặn STOMP CONNECT/SUBSCRIBE frame, cho phép kẻ tấn công vượt qua kiểm soát phân quyền hoặc nghe lén kênh chat của người khác."
+        ],
+        "interviewTip": "Neo trực tiếp vào dự án Quapp: khi xây dựng real-time AI chat cho web và JupyterLab IDE, mình đã phát hiện và đóng lỗ hổng xác thực WebSocket bằng cách kiểm tra JWT ngay trên connection frame của STOMP thay vì chỉ dựa vào HTTP filter chain. Nếu bị hỏi tiếp về revoke JWT, hãy trình bày ngay mô hình Access Token ngắn hạn + Refresh Token Rotation + Redis blacklist cho sự kiện đổi mật khẩu/khóa tài khoản.",
+        "tags": [
+          "JWT",
+          "Session Cookie",
+          "WebSocket",
+          "STOMP",
+          "Quapp"
+        ]
+      },
+      {
+        "id": "security-react-sysdesign-c2",
+        "trackId": "security-react-sysdesign",
+        "moduleName": "M1 - Web Security & Real-Time Auth",
+        "title": "OWASP Top Defenses: SQL Injection, XSS, CSRF & Rate Limiting",
+        "level": "basic",
+        "essence": "Phòng thủ OWASP hiệu quả phải đặt đúng tầng cơ chế: tách mã lệnh khỏi dữ liệu chống SQLi, mã hóa đúng ngữ cảnh xuất chống XSS, chặn gửi cookie tự động chống CSRF và áp đặt hạn mức nguyên tử chống lạm dụng.",
+        "mechanism": [
+          "SQL Injection xảy ra khi dữ liệu người dùng bị nối chuỗi làm thay đổi cây cú pháp SQL; cách chặn chuẩn là Prepared Statement / Bind Parameter để DB biên dịch cấu trúc truy vấn tách biệt với giá trị, còn những phần không thể bind (tên cột ORDER BY, tên bảng/schema động) phải đi qua Allowlist cứng.",
+          "XSS (Stored, Reflected, DOM-based) bị chặn bằng Output Encoding đúng ngữ cảnh (HTML body, attribute, JS, URL — React tự escape JSX nhưng dangerouslySetInnerHTML mở lại lỗ hổng), kết hợp header Content-Security-Policy (CSP) và cờ HttpOnly trên cookie.",
+          "CSRF lợi dụng việc trình duyệt tự đính kèm Cookie xác thực sang domain mục tiêu từ một trang độc hại; cách phòng thủ chuẩn là kết hợp SameSite=Lax/Strict và Synchronizer/Cookie CSRF Token xác minh qua custom header (X-XSRF-TOKEN) cho mọi request thay đổi trạng thái (POST/PUT/DELETE).",
+          "Rate Limiting bảo vệ login (chống credential stuffing), OTP và checkout khỏi bot/DDoS bằng thuật toán Token Bucket hoặc Sliding Window trên Redis (dùng Lua script đảm bảo nguyên tử đa node), phân tách hạn mức theo IP + User + Endpoint và trả mã 429 Too Many Requests kèm header Retry-After."
+        ],
+        "codeSnippet": "// 1. Allowlist chống SQL Injection cho cột sắp xếp động (không thể bind parameter)\nprivate static final Map<String, String> SORT_ALLOWLIST = Map.of(\n    \"price\", \"p.price_vnd\",\n    \"newest\", \"p.created_at\",\n    \"name\", \"p.name\"\n);\npublic String resolveOrderBy(String sortKey) {\n  return SORT_ALLOWLIST.getOrDefault(sortKey, \"p.created_at\");\n}\n\n// 2. Bảo vệ mật khẩu bằng BCrypt/Argon2 (chậm có chủ đích + salt ngẫu nhiên, KHÔNG dùng SHA-256)\n// 3. Chống IDOR: luôn lọc kèm userId/tenantId trong câu WHERE ở tầng Repository\n// SELECT * FROM orders WHERE id = :orderId AND account_id = :currentAccountId;",
+        "codeLang": "java",
+        "traps": [
+          "Tin rằng dùng JPA/Hibernate là tự động miễn nhiễm SQL Injection: bất kỳ câu @Query nối chuỗi, Native Query, hoặc truyền thẳng chuỗi sort của client vào Sort.by() không qua allowlist đều có thể bị khai thác.",
+          "Băm mật khẩu người dùng bằng SHA-256 hoặc MD5: hàm băm nhanh cho phép GPU thử hàng tỷ mật khẩu mỗi giây; bắt buộc dùng BCrypt, Argon2id hoặc Scrypt có salt và work factor.",
+          "Chỉ kiểm tra đăng nhập mà quên kiểm tra quyền sở hữu dữ liệu (IDOR) hoặc bind thẳng request JSON vào JPA Entity (Mass Assignment) cho phép người dùng tự chèn trường role = ADMIN hay price = 0."
+        ],
+        "interviewTip": "Nêu rõ cả hai lớp kinh nghiệm thực tế: ở AstaVet mình bảo vệ luồng mua hàng và quản trị bằng Spring Security, CSRF protection, rate limiting và kiểm soát giá hoàn toàn phía server để chống price tampering; còn ở Quapp mình chặn SQLi, XSS và Path Traversal (normalize đường dẫn + kiểm tra prefix) ở kênh file và chat AI.",
+        "tags": [
+          "OWASP",
+          "SQL Injection",
+          "XSS",
+          "CSRF",
+          "Rate Limiting",
+          "AstaVet"
+        ]
+      },
+      {
+        "id": "security-react-sysdesign-c3",
+        "trackId": "security-react-sysdesign",
+        "moduleName": "M2 - Modern React 18 & TypeScript",
+        "title": "React 18 Rendering, Virtual DOM, Hooks & State Architecture",
+        "level": "basic",
+        "essence": "React 18 cập nhật giao diện bằng cơ chế đối chiếu cây Virtual DOM kèm Automatic Batching, đòi hỏi quản lý vòng đời effect có cleanup chống race condition và tách rạch ròi Server State khỏi Client UI State.",
+        "mechanism": [
+          "Khi state hoặc props thay đổi, React thực thi lại hàm component để tạo cây Virtual DOM mới (Render Phase — phải là hàm thuần không side-effect), chạy thuật toán Reconciliation so sánh dựa vào kiểu phần tử và prop key ổn định, rồi mới cập nhật đúng phần sai khác lên DOM thật (Commit Phase).",
+          "React 18 kích hoạt Automatic Batching trên toàn bộ ngữ cảnh (kể cả bên trong Promise, fetch và setTimeout) giúp gộp nhiều lệnh setState liên tiếp thành một lần render duy nhất, đồng thời hỗ trợ Concurrent Rendering (useTransition) để ưu tiên phản hồi gõ phím trên tác vụ lọc danh sách nặng.",
+          "useEffect chạy bất đồng bộ sau khi trình duyệt đã paint màn hình; mọi lệnh fetch, timer hay đăng ký WebSocket bên trong useEffect bắt buộc phải trả về hàm cleanup (như AbortController.abort() hoặc unsubscribe) để ngăn stale response ghi đè kết quả mới và chống rò rỉ bộ nhớ.",
+          "Kiến trúc state sạch tách biệt Server State (dữ liệu từ API có caching, deduplication, stale-while-revalidate nên giao cho TanStack Query/SWR) khỏi Client UI State cục bộ (useState/useReducer), đồng thời tránh đặt giá trị thay đổi liên tục vào một React Context khổng lồ gây re-render toàn cây."
+        ],
+        "codeSnippet": "// useEffect chuẩn production với AbortController chống race condition khi gõ search nhanh\nexport function useProductSearch(keyword: string) {\n  const [items, setItems] = useState<ProductSummary[]>([]);\n  const [loading, setLoading] = useState(false);\n\n  useEffect(() => {\n    const trimmed = keyword.trim();\n    if (!trimmed) { setItems([]); return; }\n\n    const controller = new AbortController();\n    setLoading(true);\n    fetch('/api/v1/products?q=' + encodeURIComponent(trimmed), { signal: controller.signal })\n      .then((res) => res.json())\n      .then((data: ProductSummary[]) => setItems(data))\n      .catch((err) => { if (err.name !== 'AbortError') console.error(err); })\n      .finally(() => { if (!controller.signal.aborted) setLoading(false); });\n\n    return () => controller.abort(); // Cleanup hủy request cũ khi keyword đổi\n  }, [keyword]);\n\n  return { items, loading };\n}",
+        "codeLang": "typescript",
+        "traps": [
+          "Dùng chỉ số mảng (index) làm prop key cho danh sách có thêm, xóa hoặc sắp xếp lại phần tử (như dòng sản phẩm trong giỏ hàng): React ghép sai state nội bộ của input vào phần tử kế cận gây bug hiển thị dữ liệu lệch.",
+          "Bọc mọi hàm và biến trong useCallback/useMemo một cách máy móc: nếu component con không được bọc React.memo và hàm đó không nằm trong dependency array của useEffect thì memoization chỉ tăng chi phí RAM và so sánh mà không giảm lần render nào.",
+          "Bỏ sót biến phụ thuộc trong dependency array của useEffect gây lỗi Stale Closure (callback đọc mãi giá trị state cũ lúc mount), hoặc truyền object/array mới tạo mỗi lần render vào dependency gây vòng lặp vô hạn."
+        ],
+        "interviewTip": "Thể hiện rõ tư duy Full-Stack chín chắn: giải thích chính xác Render vs Commit Phase, vì sao cần AbortController trong useEffect (rất hay gặp ở ô tìm kiếm sản phẩm hoặc AI chat), và nêu kinh nghiệm thực chiến xây dựng storefront React 18/Vite cho AstaVet (58 Playwright E2E tests) cùng UI chat real-time cho Quapp.",
+        "tags": [
+          "React 18",
+          "Virtual DOM",
+          "Hooks",
+          "AbortController",
+          "AstaVet"
+        ]
+      },
+      {
+        "id": "security-react-sysdesign-c4",
+        "trackId": "security-react-sysdesign",
+        "moduleName": "M2 - Modern React 18 & TypeScript",
+        "title": "TypeScript Type Safety for Full-Stack APIs (Generics, Discriminated Unions & Narrowing)",
+        "level": "intermediate",
+        "essence": "TypeScript giúp triệt tiêu trạng thái bất hợp lệ ngay lúc biên dịch bằng Generics và Discriminated Unions, đồng thời cần kết hợp runtime validation ở ranh giới API vì kiểu tĩnh bị xóa sạch khi chạy trên trình duyệt.",
+        "mechanism": [
+          "Generics (như ApiResponse<T> hoặc Paginated<T>) cho phép xây dựng hợp đồng API dùng chung cho toàn ứng dụng mà vẫn bảo toàn suy luận kiểu chính xác cho từng màn hình thay vì hạ cấp xuống any.",
+          "Discriminated Unions gắn một trường định danh literal chung (như status: 'idle' | 'submitting' | 'succeeded' | 'failed') giúp biến các tổ hợp cờ boolean rời rạc dễ xung đột thành một state machine chặt chẽ không thể biểu diễn trạng thái sai.",
+          "Type Narrowing (kiểm tra bằng switch/if, toán tử in, typeof hoặc custom type predicate value is ApiError) kết hợp hàm Exhaustiveness Check nhận kiểu never ép trình biên dịch báo lỗi ngay lập tức nếu lập trình viên thêm một trạng thái đơn hàng mới mà quên cập nhật nhánh UI.",
+          "Vì TypeScript hoàn toàn bị xóa kiểu lúc biên dịch sang JavaScript (Type Erasure), dữ liệu JSON từ backend hoặc localStorage ở ranh giới hệ thống luôn có bản chất unknown và cần được kiểm chứng hoặc đồng bộ chặt với DTO Spring Boot."
+        ],
+        "codeSnippet": "// Mô hình hóa trạng thái Checkout bằng Discriminated Union (không dùng 3 cờ boolean rời rạc)\ntype CheckoutState =\n  | { status: 'idle' }\n  | { status: 'submitting'; idempotencyKey: string }\n  | { status: 'succeeded'; orderCode: string; totalVnd: number }\n  | { status: 'failed'; code: 'OUT_OF_STOCK' | 'CONFLICT' | 'NETWORK'; message: string };\n\nfunction assertNever(x: never): never {\n  throw new Error('Unhandled checkout state: ' + JSON.stringify(x));\n}\n\nexport function renderStatusLabel(state: CheckoutState): string {\n  switch (state.status) {\n    case 'idle': return 'Sẵn sàng đặt hàng';\n    case 'submitting': return 'Đang xử lý đơn...';\n    case 'succeeded': return 'Đặt thành công #' + state.orderCode;\n    case 'failed': return state.message;\n    default: return assertNever(state); // Compiler bắt lỗi nếu thiếu nhánh mới!\n  }\n}",
+        "codeLang": "typescript",
+        "traps": [
+          "Lạm dụng ép kiểu bằng từ khóa as (ví dụ res.json() as OrderResponse) hoặc kiểu any: điều này tắt hoàn toàn kiểm tra an toàn của trình biên dịch và khiến bug đổi tên field từ backend chỉ nổ undefined trên máy khách hàng.",
+          "Dùng nhiều cờ boolean độc lập như isLoading, isError, isSuccess, data cho một form/checkout: 4 cờ tạo ra 16 tổ hợp trạng thái trong khi chỉ 4 tổ hợp là hợp lệ, dễ gây lỗi vừa hiện spinner vừa hiện nút đặt hàng thành công.",
+          "Nhầm lẫn interface của TypeScript có tác dụng kiểm tra dữ liệu lúc runtime — thực tế mọi khai báo type/interface biến mất hoàn toàn trong bundle JavaScript đầu ra."
+        ],
+        "interviewTip": "Tạo kết nối kỹ thuật sắc bén giữa Backend và Frontend: chỉ ra rằng Discriminated Union + never check trong TypeScript tương đồng hoàn toàn với sealed interface + pattern matching switch trong Java 21 để đảm bảo nguyên lý Make illegal states unrepresentable. Liên hệ bài học thật từ Quapp về rủi ro giữ tương thích hợp đồng DTO thủ công giữa Spring Boot và nhiều client web/IDE.",
+        "tags": [
+          "TypeScript",
+          "Generics",
+          "Discriminated Unions",
+          "Type Narrowing",
+          "Full-Stack"
+        ]
+      },
+      {
+        "id": "security-react-sysdesign-c5",
+        "trackId": "security-react-sysdesign",
+        "moduleName": "M3 - Retail System Design & Distributed Patterns",
+        "title": "Anti-Overselling Checkout & Flash Sale Architecture",
+        "level": "advanced",
+        "essence": "Chống bán vượt tồn kho đòi hỏi gom điểm kiểm tra và trừ tồn thành một thao tác nguyên tử duy nhất (Atomic DB Update cho tải thường, Redis Lua + Queue cho Flash Sale) và xem cơ sở dữ liệu là sổ sách đối soát cuối cùng.",
+        "mechanism": [
+          "Lỗi chết người trong hệ thống bán lẻ là mẫu Check-Then-Act trên tầng ứng dụng (đọc stock > 0 rồi mới trừ và lưu lại): hai request đồng thời đọc cùng một số dư tồn kho sẽ cùng vượt qua điều kiện kiểm tra và bán âm kho.",
+          "Với traffic bán lẻ bình thường, điểm bảo vệ invariant đơn giản và nhanh nhất là Atomic Conditional Update trực tiếp tại DB (UPDATE products SET stock = stock - :n WHERE id = :id AND stock >= :n) và kiểm tra rowsAffected == 1; khi giỏ hàng gồm nhiều SKU cần tính khuyến mãi đồng thời, dùng Pessimistic Lock khóa theo thứ tự ID cố định để tránh deadlock.",
+          "Khi xảy ra Flash Sale (100.000 người tranh 1.000 sản phẩm), toàn bộ truy vấn đổ dồn vào một dòng tồn kho (hot row) làm nghẽn DB; kiến trúc đúng là tách hẳn luồng Flash Sale, pre-warm trang tĩnh lên CDN, dùng Redis + Lua Script nguyên tử kiểm tra giới hạn mỗi user và trừ tồn ảo ở lớp cửa vào (hoặc chia mảnh dòng tồn thành K shard con trong DB).",
+          "Các request thắng cuộc tại Redis được đẩy vào Message Queue để worker ghi đơn xuống PostgreSQL theo tốc độ DB chịu tải được; nếu quy trình có bước thanh toán cổng ngoài tách rời, áp dụng Reservation có TTL để tự động hoàn tồn khi đơn hết hạn và luôn có job đối soát giữa Redis và DB cuối chiến dịch."
+        ],
+        "codeSnippet": "-- 1. Mặc định cho traffic thường: 1 câu SQL nguyên tử không cần đọc trước\nUPDATE products\nSET stock = stock - :qty, updated_at = NOW()\nWHERE id = :productId AND stock >= :qty;\n-- Kiểm tra rowsAffected == 1; nếu 0 -> ném 409 Out of Stock\n\n-- 2. Flash Sale: Redis Lua Script nguyên tử (kiểm tra mua trùng + kiểm tồn + trừ tồn)\n-- KEYS[1]=flash:stock:{sku}, KEYS[2]=flash:buyers:{campaign}:{sku}\n-- ARGV[1]=userId, ARGV[2]=qty\n-- if redis.call('SISMEMBER', KEYS[2], ARGV[1]) == 1 then return -1 end\n-- local stock = tonumber(redis.call('GET', KEYS[1]) or '0')\n-- if stock < tonumber(ARGV[2]) then return 0 end\n-- redis.call('DECRBY', KEYS[1], ARGV[2])\n-- redis.call('SADD', KEYS[2], ARGV[1])\n-- return 1",
+        "codeLang": "sql",
+        "traps": [
+          "Tin vào giá trị tồn kho đọc từ Cache (Redis/Caffeine) rồi kiểm tra if trong Java để chốt đơn: độ trễ đồng bộ cache và race condition chắc chắn gây overselling.",
+          "Coi Redis là nguồn chân lý (single source of truth) duy nhất cho tồn kho và tiền bạc mà không có DB ghi sổ và job đối soát: nếu Redis failover mất dữ liệu AOF vài giây, số lượng bán ra sẽ lệch thực tế.",
+          "Xử lý sai tình huống thanh toán về muộn (late payment webhook): đơn đã hết TTL và hoàn tồn cho người khác mua mất nhưng tiền cổng thanh toán báo thành công muộn — cần trạng thái chuyển tiếp chặt chẽ (UPDATE ... WHERE status = 'PENDING_PAYMENT') để phát hiện và tự động kích hoạt luồng hoàn tiền."
+        ],
+        "interviewTip": "Đây là câu hỏi trọng tâm của MWG và mọi công ty e-commerce Việt Nam. Mở đầu bằng việc hỏi 3 con số quy mô và chốt invariant (tồn kho không âm, không thu tiền 2 lần), tự chỉ mặt lỗi Check-Then-Act trước, trình bày thang nâng cấp từ Conditional Update -> Ordered Pessimistic Lock (neo trực tiếp AstaVet checkout + 135 integration tests) -> Redis Lua + Queue + Stock Sharding cho Flash Sale, và nhấn mạnh Redis fail-closed còn DB là sổ sách cuối cùng.",
+        "diagramId": "retail-checkout",
+        "tags": [
+          "Anti-Oversell",
+          "Flash Sale",
+          "Redis Lua",
+          "Retail Design",
+          "AstaVet"
+        ]
+      },
+      {
+        "id": "security-react-sysdesign-c6",
+        "trackId": "security-react-sysdesign",
+        "moduleName": "M3 - Retail System Design & Distributed Patterns",
+        "title": "Idempotency Keys, Request-Hash Validation & Retry Safety (409 Conflict)",
+        "level": "intermediate",
+        "essence": "Mọi API thay đổi trạng thái không tự idempotent như POST tạo đơn hoặc thanh toán bắt buộc phải bảo vệ bằng Idempotency-Key gắn UNIQUE constraint và kiểm tra SHA-256 request hash để retry an toàn mà vẫn chặn tái sử dụng key sai payload.",
+        "mechanism": [
+          "Trong HTTP, GET/PUT/DELETE mang ngữ nghĩa idempotent còn POST tạo đơn hàng thì KHÔNG; khi người dùng bấm nút đặt hàng hai lần hoặc mạng di động 4G bị đứt đúng lúc server đang trả response, cơ chế retry của client sẽ tạo ra hai đơn hàng và trừ tiền hai lần nếu thiếu idempotency.",
+          "Client sinh một Idempotency-Key (UUID) gắn với ý định checkout cụ thể và gửi qua header; server tính requestHash (SHA-256 trên payload đã chuẩn hóa thứ tự sản phẩm, số lượng, mã giảm giá, địa chỉ) rồi lưu kèm kết quả cùng ràng buộc UNIQUE trên DB (ví dụ UNIQUE(cart_id, idempotency_key)).",
+          "Khi gặp key đã tồn tại: nếu requestHash khớp hoàn toàn nghĩa là retry hợp lệ -> trả thẳng đơn hàng cũ (200/201) mà không trừ tồn kho lần hai; nếu requestHash KHÁC nghĩa là client tái dùng key cũ cho giỏ hàng khác -> từ chối ngay bằng mã 409 Conflict để tránh trả nhầm dữ liệu cũ.",
+          "Không dựa vào kiểm tra if (!exists) insert trong Java vì hai request song song cách nhau 1ms sẽ cùng vượt qua nhánh if; bắt buộc để UNIQUE constraint của PostgreSQL chặn nguyên tử, bắt DataIntegrityViolationException rồi đọc lại bản ghi vừa được commit để kiểm tra requestHash."
+        ],
+        "codeSnippet": "// Mẫu Idempotency + Request-Hash validation triển khai thực tế tại AstaVet OrderServiceImpl\n@Transactional\npublic Order checkout(UUID cartId, CheckoutCommand cmd) {\n  String requestHash = sha256Canonical(cmd);\n  Optional<Order> existing = orderRepository.findByCartIdAndIdempotencyKey(\n      cartId, cmd.idempotencyKey());\n\n  if (existing.isPresent()) {\n    if (!existing.get().requestHash().equals(requestHash)) {\n      throw new ShopException(409, \"Idempotency-Key đã được dùng cho nội dung đơn hàng khác\");\n    }\n    return existing.get(); // Retry an toàn: trả nguyên kết quả đơn đã tạo\n  }\n  // Tạo đơn + trừ tồn trong cùng transaction; DB giữ UNIQUE(cart_id, idempotency_key)\n  return createOrderWithOrderedLocks(cartId, cmd, requestHash);\n}",
+        "codeLang": "java",
+        "traps": [
+          "Chỉ kiểm tra trùng Idempotency-Key mà quên so sánh requestHash: người dùng đổi sản phẩm trong giỏ nhưng client lỗi gửi lại key cũ sẽ âm thầm nhận về đơn hàng cũ sai mặt hàng mà không hề biết.",
+          "Dùng Redis SET NX tạm thời làm lớp chống trùng duy nhất mà không đặt UNIQUE constraint trong PostgreSQL: khi key hết TTL hoặc Redis restart, request retry trễ hoặc webhook thanh toán phát lại vẫn tạo đơn trùng.",
+          "Sinh Idempotency-Key mới mỗi lần hàm retry chạy (tạo UUID ngay trong hàm fetch thay vì gắn với lần bấm checkout): điều này vô hiệu hóa hoàn toàn mục đích của idempotency."
+        ],
+        "interviewTip": "Đây là chi tiết thực chiến cực mạnh từ chính AstaVet (OrderServiceImpl và OrderOperationsServiceImpl): mô tả rõ cơ chế ghép cặp (cartId, idempotencyKey) với UNIQUE constraint PostgreSQL kết hợp so sánh SHA-256 requestHash trả về 409 Conflict khi lệch payload, đồng thời nhắc luôn nguyên lý chung của hệ phân tán: Không có idempotency thì mọi cơ chế retry đều là cỗ máy nhân bản lỗi.",
+        "tags": [
+          "Idempotency-Key",
+          "Request Hash",
+          "409 Conflict",
+          "Retry Safety",
+          "AstaVet"
+        ]
+      },
+      {
+        "id": "security-react-sysdesign-c7",
+        "trackId": "security-react-sysdesign",
+        "moduleName": "M3 - Retail System Design & Distributed Patterns",
+        "title": "Transactional Outbox Pattern & Reliable Async Notifications",
+        "level": "advanced",
+        "essence": "Transactional Outbox xóa bỏ lỗi Dual-Write bằng cách ghi bản ghi sự kiện hoặc tác vụ thông báo vào cùng giao dịch DB với nghiệp vụ chính, sau đó giao cho worker độc lập gửi bất đồng bộ theo cơ chế At-Least-Once kèm dedupe.",
+        "mechanism": [
+          "Lỗi Dual-Write xảy ra khi ứng dụng commit DB xong rồi mới gọi gửi Email (SES/SMTP), Webhook hoặc đẩy Kafka: nếu pod bị giết ngay giữa 2 bước hoặc broker/SMTP tạm sập, đơn hàng đã lưu nhưng khách và kho không bao giờ nhận thông báo (hoặc gửi tin xong nhưng DB rollback).",
+          "Transactional Outbox giải quyết tận gốc bằng cách lưu bản ghi sự kiện/công việc (bảng outbox_events hoặc notification_jobs kèm event_key duy nhất) TRONG CÙNG MỘT LOCAL TRANSACTION của PostgreSQL với lệnh tạo đơn — đảm bảo hai dữ liệu hoặc cùng tồn tại, hoặc cùng hủy.",
+          "Một Relay Worker chạy nền (hoặc CDC như Debezium đọc WAL) định kỳ lấy lô công việc chưa gửi bằng SELECT ... FOR UPDATE SKIP LOCKED, đẩy ra dịch vụ ngoài, cập nhật trạng thái thành công hoặc lên lịch retry với Exponential Backoff + Jitter và đẩy sang trạng thái exhausted/DLQ khi vượt số lần thử.",
+          "Vì worker có thể crash ngay sau khi gửi thành công nhưng trước lúc kịp đánh dấu SENT trên DB, mô hình Outbox đảm bảo ngữ nghĩa At-Least-Once Delivery — do đó phía nhận (consumer/webhook handler) bắt buộc phải có bảng Inbox/Dedupe hoặc xử lý idempotent theo event_key."
+        ],
+        "codeSnippet": "// 1. Trong cùng @Transactional tạo đơn: ghi Order + ghi NotificationJob (không gọi SMTP/SES ở đây)\n@Transactional\npublic Order createOrder(CheckoutCommand cmd) {\n  Order saved = orderRepository.save(buildOrder(cmd));\n  notificationRepository.enqueue(\n      saved, \"ORDER_CREATED:\" + saved.id(), \"STORE_ADMIN\", adminEmail, buildMessage(saved));\n  return saved;\n}\n\n// 2. Worker độc lập claim job an toàn nhiều instance bằng FOR UPDATE SKIP LOCKED\n// Sau khi gửi AWS SES thành công mới đánh dấu SENT; lỗi tạm thời thì tính next_attempt_at backoff\n// Có endpoint health kiểm tra job quá hạn hoặc exhausted để cảnh báo vận hành",
+        "codeLang": "java",
+        "traps": [
+          "Gọi trực tiếp SMTP/AWS SES hoặc Kafka producer đồng bộ ngay trong @Transactional tạo đơn: vừa làm chậm API checkout theo độ trễ mạng ngoài, vừa giữ khóa tồn kho quá lâu, vừa mất thông báo nếu bên ngoài lỗi.",
+          "Tin vào tuyên bố 'Message Queue đảm bảo Exactly-Once': trên mạng không đáng tin cậy chỉ có At-Most-Once và At-Least-Once; cái gọi là Exactly-Once end-to-end thực chất luôn là At-Least-Once + Idempotent Consumer.",
+          "Thiết kế bảng Outbox mà không có cơ chế dọn/archive các bản ghi đã SENT lâu ngày và thiếu chỉ số theo dõi (backlog depth, exhausted count): bảng outbox sẽ phình to hàng chục triệu dòng làm chậm toàn bộ worker polling."
+        ],
+        "interviewTip": "Neo hoàn hảo vào AstaVet (NotificationJobEntity + NotificationRepositoryImpl với claim khóa PESSIMISTIC_WRITE, retry giới hạn lần thử, thao tác thử lại cho admin và NotificationHealthResponse theo dõi sức khỏe hàng đợi). Trong câu hỏi system design microservices, nâng thêm một bước là so sánh Polling Relay (đơn giản, dùng SKIP LOCKED) với CDC Debezium đọc PostgreSQL WAL cho thông lượng siêu cao.",
+        "tags": [
+          "Transactional Outbox",
+          "Dual-Write",
+          "At-Least-Once",
+          "SKIP LOCKED",
+          "AstaVet"
+        ]
+      },
+      {
+        "id": "security-react-sysdesign-c8",
+        "trackId": "security-react-sysdesign",
+        "moduleName": "M3 - Retail System Design & Distributed Patterns",
+        "title": "Caching Strategies with Redis & Caffeine (Cache-Aside, Stampede, TTL & Eviction)",
+        "level": "advanced",
+        "essence": "Chiến lược Cache-Aside kết hợp hai tầng Caffeine (local) và Redis (phân tán) giúp giảm cực mạnh độ trễ đọc nhưng phải quản lý chặt thứ tự xóa cache sau commit, đồng bộ invalidation giữa các node và phòng chống đủ 3 bệnh kinh điển của cache.",
+        "mechanism": [
+          "Cache-Aside chuẩn xác: luồng đọc tìm ở Cache trước -> miss thì đọc DB và nạp lại vào Cache; luồng ghi cập nhật DB trước rồi XÓA (evict) key trong Cache SAU KHI DB COMMIT (dùng @TransactionalEventListener AFTER_COMMIT) — tránh xóa trước hoặc tự update cache vì dễ dính race ghi đè dữ liệu cũ.",
+          "Kiến trúc hai tầng kết hợp Caffeine trong RAM JVM (độ trễ dưới 1ms, thuật toán thay thế W-TinyLFU chống một đợt quét lớn đẩy hết hot key) với Redis phân tán; khi dữ liệu thay đổi trên một pod Kubernetes, phải phát tín hiệu invalidation (qua Redis Pub/Sub) để các pod còn lại xóa bản local cache cũ kịp thời.",
+          "Ba bệnh kinh điển của Cache và thuốc đặc trị: Cache Penetration (truy vấn liên tục ID không tồn tại đâm xuyên DB -> cache giá trị null TTL ngắn hoặc dùng Bloom Filter); Cache Breakdown / Stampede (một hot key hết hạn khiến nghìn request cùng lúc dội xuống DB -> khóa Single-Flight / @Cacheable(sync = true) hoặc làm mới nền); Cache Avalanche (hàng loạt key hết hạn cùng một giây -> cộng thêm random jitter vào TTL và pre-warm sau deploy).",
+          "Chọn đúng chính sách Redis Eviction: dùng allkeys-lru hoặc allkeys-lfu cho cụm thuần làm cache, nhưng bắt buộc dùng noeviction cho cụm lưu dữ liệu trạng thái không được phép tự xóa như hàng đợi hay khóa phân tán."
+        ],
+        "codeSnippet": "// Xóa cả Redis + phát tín hiệu xóa Caffeine trên mọi node CHỈ SAU KHI DB COMMIT\n@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)\npublic void onSubscriptionUpdated(SubscriptionUpdatedEvent event) {\n  String key = \"sub:entitlement:\" + event.workspaceId();\n  redisTemplate.delete(key);\n  localCaffeineCache.invalidate(key);\n  redisTemplate.convertAndSend(\"cache:evict:channel\", key);\n}\n\n// Thêm random TTL jitter (+/- 15%) chống Cache Avalanche khi nạp nhiều key cùng lúc\nDuration baseTtl = Duration.ofMinutes(10);\nlong jitterSec = ThreadLocalRandom.current().nextLong(-90, 91);\nredisTemplate.opsForValue().set(key, payload, baseTtl.plusSeconds(jitterSec));",
+        "codeLang": "java",
+        "traps": [
+          "Xóa cache TRƯỚC khi transaction DB commit hoặc cập nhật ngay trong thân @Transactional: một request đọc song song ngay lúc đó sẽ đọc lại dữ liệu cũ chưa commit từ DB rồi nạp ngược vào cache, giữ dữ liệu sai suốt cả thời gian TTL.",
+          "Dùng Caffeine local cache trên cụm có 3 pod Kubernetes mà quên cơ chế broadcast invalidation: sau khi khách hàng thanh toán nâng cấp gói, 1 pod thấy gói mới còn 2 pod kia tiếp tục chặn quyền của khách hàng.",
+          "Đặt cache cho tồn kho khả dụng (available stock) ở màn hình chốt đơn hoặc dùng thời gian TTL giống hệt nhau cho 100.000 sản phẩm lúc khởi động gây bão Cache Avalanche vào đúng phút hết hạn."
+        ],
+        "interviewTip": "Neo cực khớp vào kinh nghiệm thật tại Quapp: mình từng xử lý nhất quán 2 lớp cache Redis + Caffeine cho state machine vòng đời AI session giữa nhiều node và đảm bảo quyền gói trả phí cập nhật ngay lập tức sau Stripe checkout. Luôn chủ động gọi tên đủ 4 bệnh cache (Penetration, Breakdown/Stampede, Avalanche, Inconsistency) và nói rõ cửa sổ độ trễ chấp nhận được tùy domain (giá sản phẩm cache vài phút được, tồn kho cam kết bán thì KHÔNG).",
+        "tags": [
+          "Redis",
+          "Caffeine",
+          "Cache-Aside",
+          "Cache Stampede",
+          "Quapp"
+        ]
+      },
+      {
+        "id": "security-react-sysdesign-c9",
+        "trackId": "security-react-sysdesign",
+        "moduleName": "M4 - Core Practical DSA for 2 YOE Interviews",
+        "title": "5 Core Practical DSA Patterns for 2 YOE Interviews",
+        "level": "intermediate",
+        "essence": "Phỏng vấn thực chiến 2 YOE tập trung vào 5 mẫu cấu trúc dữ liệu và thuật toán gắn sát bài toán backend gồm HashMap đếm tần suất, Two Pointers, Sliding Window, Stack và thiết kế LRU Cache O(1).",
+        "mechanism": [
+          "HashMap / Frequency Counter biến bài toán tìm cặp hoặc gom nhóm (Two Sum, Group Anagrams, Top-K tần suất kết hợp Min-Heap size K) từ O(n^2) xuống O(n) thời gian với bộ nhớ phụ O(n).",
+          "Two Pointers khai thác tính chất mảng đã sắp xếp hoặc chuỗi đối xứng để di chuyển hai chỉ số cùng/ngược chiều trong đúng một lượt duyệt O(n) thời gian và O(1) bộ nhớ phụ (loại trùng tại chỗ, tổng cặp, gộp hai dãy đã sắp).",
+          "Sliding Window duy trì cửa sổ [left, right] mở rộng đầu phải và thu hẹp đầu trái khi vi phạm ràng buộc, giải quyết trong O(n) các bài toán chuỗi con không lặp dài nhất, tổng mảng con liên tiếp và tư duy Rate Limiter cửa sổ trượt.",
+          "Stack (ưu tiên ArrayDeque trong Java thay vì lớp Stack legacy có synchronized) xử lý hoàn hảo các cấu trúc lồng nhau (Valid Parentheses, phân tích biểu thức, Monotonic Stack tìm phần tử lớn hơn kế tiếp); còn LRU Cache kết hợp HashMap<K, Node> và Doubly-Linked List (có 2 node giả head/tail) để đạt O(1) cho cả get lẫn put."
+        ],
+        "codeSnippet": "// LRU Cache O(1) chuẩn phỏng vấn bằng HashMap + Doubly-Linked List (tránh xử lý null với dummy head/tail)\npublic class LruCache<K, V> {\n  private final int capacity;\n  private final Map<K, Node<K, V>> map = new HashMap<>();\n  private final Node<K, V> head = new Node<>(null, null);\n  private final Node<K, V> tail = new Node<>(null, null);\n\n  public LruCache(int capacity) {\n    this.capacity = capacity;\n    head.next = tail;\n    tail.prev = head;\n  }\n\n  public V get(K key) {\n    Node<K, V> node = map.get(key);\n    if (node == null) return null;\n    moveToFront(node);\n    return node.value;\n  }\n\n  public void put(K key, V value) {\n    Node<K, V> existing = map.get(key);\n    if (existing != null) {\n      existing.value = value;\n      moveToFront(existing);\n      return;\n    }\n    if (map.size() == capacity) {\n      Node<K, V> lru = tail.prev;\n      remove(lru);\n      map.remove(lru.key);\n    }\n    Node<K, V> created = new Node<>(key, value);\n    addFront(created);\n    map.put(key, created);\n  }\n\n  private void moveToFront(Node<K, V> n) { remove(n); addFront(n); }\n  private void remove(Node<K, V> n) { n.prev.next = n.next; n.next.prev = n.prev; }\n  private void addFront(Node<K, V> n) {\n    n.next = head.next; n.prev = head; head.next.prev = n; head.next = n;\n  }\n  private static final class Node<K, V> {\n    K key; V value; Node<K, V> prev; Node<K, V> next;\n    Node(K k, V v) { this.key = k; this.value = v; }\n  }\n}",
+        "codeLang": "java",
+        "traps": [
+          "Lao vào gõ code ngay khi nghe đề mà không làm rõ yêu cầu biên (mảng rỗng, null, số âm, tràn kiểu int khi cộng tổng cần dùng long, hay LRU capacity = 0) và không nói trước độ phức tạp Time/Space.",
+          "Khi cài LRU Cache tự viết lại quên xóa node cũ khỏi HashMap lúc đuổi tail.prev, hoặc chỉ nói 'em dùng LinkedHashMap' mà không tự cài được Doubly-Linked List khi interviewer yêu cầu không dùng lớp có sẵn.",
+          "Dùng lớp java.util.Stack cổ điển thay vì ArrayDeque: Stack kế thừa Vector nên mọi thao tác push/pop đều mang khóa synchronized gây overhead không cần thiết."
+        ],
+        "interviewTip": "Quy trình trả lời live-coding ăn điểm: (1) nhắc lại đề và hỏi 2 edge case -> (2) nêu nhanh giải pháp Brute Force + Big-O để chứng minh đúng logic -> (3) tối ưu bằng cấu trúc dữ liệu (HashMap / Sliding Window / Doubly-Linked List) -> (4) dry-run bằng tay trên 1 test case nhỏ và kết lại bằng Time/Space Complexity chính xác. Với bài LRU Cache, nhắc thêm rằng ngoài production Java dùng Caffeine (W-TinyLFU) thay vì LRU thuần để chống scan-pollution.",
+        "tags": [
+          "DSA",
+          "LRU Cache",
+          "Sliding Window",
+          "Two Pointers",
+          "Stack"
+        ]
+      }
+    ],
+    "comparisons": [
+      {
+        "id": "security-react-sysdesign-cmp-1",
+        "trackId": "security-react-sysdesign",
+        "pair": "JWT (Stateless Token) vs Session Cookie (Stateful)",
+        "diff": [
+          "JWT: Tự chứa thông tin user và quyền trong payload có chữ ký số; server xác thực bằng CPU mà không cần gọi DB/Redis, nhưng khó thu hồi trước hạn và kích thước header lớn hơn nhiều.",
+          "Session Cookie: Trình duyệt chỉ gửi một session ID ngắn, toàn bộ thông tin nằm trong Redis/DB phía server; dễ dàng đăng xuất tức thì trên mọi thiết bị và không lo lộ claims ra client, đổi lại tốn 1 lượt tra cứu store mỗi request.",
+          "Cookie dễ gắn cờ HttpOnly bảo vệ trước XSS nhưng cần cơ chế chống CSRF; JWT gửi trong Authorization header miễn nhiễm CSRF nhưng nếu lưu ở localStorage sẽ cực kỳ mong manh trước XSS."
+        ],
+        "when": [
+          "Chọn Session Cookie (backed by Redis) cho ứng dụng web/storefront và trang quản trị cần thu hồi quyền tức thì và bảo mật cao (đặc biệt khi chỉ có 1 hoặc ít domain).",
+          "Chọn JWT ngắn hạn (kèm Refresh Token trong HttpOnly Cookie) cho kiến trúc microservices, mobile app, hoặc xác thực chéo giữa các dịch vụ/kênh WebSocket STOMP."
+        ],
+        "trap": "Đặt thời hạn Access Token JWT lên tới 30 ngày để tiện cho người dùng: khi tài khoản bị lộ hoặc nhân viên nghỉ việc, kẻ tấn công vẫn toàn quyền truy cập suốt 30 ngày không cách nào chặn được nếu thiếu cơ chế revoke."
+      },
+      {
+        "id": "security-react-sysdesign-cmp-2",
+        "trackId": "security-react-sysdesign",
+        "pair": "Cache-Aside vs Write-Through",
+        "diff": [
+          "Cache-Aside (Lazy Loading): Ứng dụng tự điều khiển cả Cache và DB; chỉ nạp dữ liệu vào cache khi thực sự có lượt đọc (cache miss), và lúc ghi thì cập nhật DB rồi xóa cache sau commit.",
+          "Write-Through: Mọi lệnh ghi đi qua lớp cache, lớp này cập nhật đồng bộ cả Cache lẫn DB trước khi trả về thành công; cache luôn mới nhất nhưng tăng độ trễ mọi lệnh ghi và lưu cả những dữ liệu không ai từng đọc.",
+          "Cache-Aside chịu lỗi tốt hơn khi cụm cache chết (hệ thống tự fallback sang DB), còn Write-Through làm tăng phụ thuộc của đường ghi vào tính sẵn sàng của cache."
+        ],
+        "when": [
+          "Chọn Cache-Aside làm mặc định cho hầu hết hệ thống đọc nhiều (trang chi tiết sản phẩm, cấu hình, quyền workspace) để tiết kiệm RAM cache và giữ đường ghi đơn giản.",
+          "Chọn Write-Through cho tập dữ liệu nhỏ nóng chắc chắn sẽ được đọc ngay sau khi ghi (ví dụ trạng thái phiên hoặc cấu hình hệ thống ít bản ghi)."
+        ],
+        "trap": "Trong Cache-Aside lại cố cập nhật giá trị mới vào cache thay vì xóa (evict) khi có 2 luồng ghi đồng thời: luồng ghi cũ có thể ghi đè giá trị cũ vào cache sau luồng ghi mới (dirty cache) kéo dài cho tới khi hết TTL."
+      },
+      {
+        "id": "security-react-sysdesign-cmp-3",
+        "trackId": "security-react-sysdesign",
+        "pair": "Redis (Distributed Cache) vs Caffeine (Local In-Memory Cache)",
+        "diff": [
+          "Redis: Chạy trên cụm máy chủ riêng qua mạng (độ trễ ~0.5 đến 2ms), chia sẻ trạng thái nhất quán giữa mọi pod Kubernetes, hỗ trợ cấu trúc dữ liệu mạnh (Hash, Set, Sorted Set, Lua Script, Pub/Sub) và không tiêu tốn Heap JVM.",
+          "Caffeine: Chạy ngay trong Heap của từng tiến trình JVM (độ trễ cỡ micro-giây, không tốn network I/O hay serialize JSON), đạt tỷ lệ cache hit vượt trội nhờ thuật toán W-TinyLFU, nhưng dữ liệu bị phân mảnh riêng rẽ theo từng pod.",
+          "Redis có nguy cơ nghẽn băng thông mạng với hot key lớn; Caffeine chiếm RAM Heap và chịu ảnh hưởng bởi GC nếu lưu quá nhiều object lớn."
+        ],
+        "when": [
+          "Chọn Redis cho dữ liệu cần nhất quán chung toàn cụm (session, rate limit, Flash Sale counter, distributed lock).",
+          "Chọn Caffeine cho dữ liệu gần như bất biến hoặc hot key đọc cực dày (danh mục, tỉ giá, cấu hình) kèm giới hạn maximumSize và TTL ngắn.",
+          "Kết hợp cả hai tầng (L1 Caffeine + L2 Redis + Redis Pub/Sub invalidation) khi vừa cần độ trễ cực thấp vừa cần đồng bộ nhiều node."
+        ],
+        "trap": "Dùng Caffeine trên nhiều pod mà không cấu hình maximumSize (gây OOM Heap) hoặc không đồng bộ xóa cache qua Pub/Sub khiến mỗi lần F5 người dùng thấy hai kết quả khác nhau tùy pod Load Balancer điều hướng tới."
+      },
+      {
+        "id": "security-react-sysdesign-cmp-4",
+        "trackId": "security-react-sysdesign",
+        "pair": "DB Pessimistic Lock (FOR UPDATE) vs Redis Distributed Lock (SET NX)",
+        "diff": [
+          "DB Pessimistic Lock: Nằm ngay trong giao dịch ACID của PostgreSQL, tự động nhả khóa chính xác khi commit/rollback, đảm bảo độ nhất quán dữ liệu tuyệt đối nhưng giữ DB connection và không bao phủ được tài nguyên nằm ngoài DB.",
+          "Redis Distributed Lock (SET key token NX PX ttl + Lua release so token): Rất nhanh và điều phối được tài nguyên phân tán (gọi API ngoài, job scheduler đa pod, bảo vệ nút thắt trước DB), nhưng khóa có thể tự hết hạn giữa chừng khi tiến trình bị GC pause dài.",
+          "Để an toàn tuyệt đối với Redis Lock, tầng lưu trữ cuối cùng vẫn phải kiểm tra Fencing Token đơn điệu tăng dần hoặc Unique Constraint."
+        ],
+        "when": [
+          "Chọn DB Pessimistic Lock (hoặc Atomic Conditional Update) cho bảo vệ dữ liệu giao dịch trong cùng một DB như trừ tồn kho hay cập nhật số dư.",
+          "Chọn Redis Distributed Lock để điều phối tác vụ ngoài DB (chống chạy trùng cron job trên nhiều pod, single-flight nạp cache, khóa tài nguyên đa service)."
+        ],
+        "trap": "Triển khai Redis Lock bằng lệnh DEL thẳng tay mà không kiểm tra token bằng Lua Script: nếu tiến trình A bị chậm quá TTL để tiến trình B kịp lấy khóa, lúc A chạy xong gọi DEL sẽ xóa nhầm khóa đang giữ bởi B — và nhớ rằng Distributed Lock không bao giờ thay thế được Idempotency."
+      },
+      {
+        "id": "security-react-sysdesign-cmp-5",
+        "trackId": "security-react-sysdesign",
+        "pair": "useMemo vs useCallback (React)",
+        "diff": [
+          "useMemo(() => computeValue(), [deps]) ghi nhớ GIÁ TRỊ kết quả trả về của một hàm tính toán tốn kém và chỉ tính lại khi dependency thay đổi.",
+          "useCallback(fn, [deps]) ghi nhớ chính THAM CHIẾU HÀM (function reference) giữa các lần render để tránh tạo hàm mới mỗi lần component cha render lại — về bản chất tương đương useMemo(() => fn, [deps]).",
+          "Cả hai đều có chi phí bộ nhớ để giữ bản cũ và chi phí so sánh mảng dependency ở mỗi lần render."
+        ],
+        "when": [
+          "Dùng useMemo cho phép tính thực sự nặng (lọc/sắp xếp danh sách hàng nghìn dòng, tính tổng hợp bảng) hoặc ổn định tham chiếu object/array truyền vào dependency của useEffect / component con có React.memo.",
+          "Dùng useCallback khi truyền callback handler xuống component con đã bọc React.memo, hoặc khi hàm đó là dependency của một useEffect/custom hook khác."
+        ],
+        "trap": "Bọc useCallback cho hàm onClick rồi truyền vào một component con KHÔNG dùng React.memo (hoặc thẻ <button> thuần): component con vẫn re-render y như cũ vì React mặc định re-render mọi con khi cha render, làm code rườm rà mà không hề nhanh hơn."
+      }
+    ]
+  }
+]

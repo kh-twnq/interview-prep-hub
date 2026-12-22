@@ -1,0 +1,1593 @@
+[
+  {
+    "id": "q-java-01",
+    "trackId": "java-core",
+    "level": "basic",
+    "question": "Đoạn code Java dưới đây in ra kết quả nào khi chạy hàm main?",
+    "code": "class User {\n    String name;\n    User(String name) { this.name = name; }\n}\n\nstatic void modify(User u) {\n    u.name = \"Bob\";\n    u = new User(\"Charlie\");\n}\n\npublic static void main(String[] args) {\n    User user = new User(\"Alice\");\n    modify(user);\n    System.out.println(user.name);\n}",
+    "options": [
+      "Bob",
+      "Charlie",
+      "Alice",
+      "NullPointerException lúc runtime"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Java luôn truyền tham số theo cơ chế Pass-by-Value. Với kiểu tham chiếu, giá trị được sao chép vào tham số u là bản sao địa chỉ trỏ tới cùng đối tượng User trên Heap. Do đó u.name = \"Bob\" làm thay đổi trực tiếp đối tượng gốc, còn u = new User(\"Charlie\") chỉ đổi địa chỉ của biến cục bộ u mà không ảnh hưởng đến biến user bên ngoài.",
+    "trapNote": "Bẫy kinh điển: nhiều ứng viên nói Java là Pass-by-Reference cho Object nên chọn nhầm Charlie, hoặc tưởng bản sao Object nên chọn Alice."
+  },
+  {
+    "id": "q-java-02",
+    "trackId": "java-core",
+    "level": "intermediate",
+    "question": "Kết quả in ra của đoạn code so sánh Integer autoboxing dưới đây là gì (với cấu hình JVM mặc định)?",
+    "code": "Integer a = 127;\nInteger b = 127;\nInteger c = 128;\nInteger d = 128;\nSystem.out.println((a == b) + \", \" + (c == d) + \", \" + c.equals(d));",
+    "options": [
+      "true, false, true",
+      "true, true, true",
+      "true, false, false",
+      "false, false, true"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Autoboxing gọi Integer.valueOf(int), vốn dùng IntegerCache lưu sẵn các instance trong khoảng -128 đến 127 mặc định. Vì vậy a và b trỏ cùng một object trong cache nên a == b là true; còn 128 nằm ngoài vùng cache nên c và d là hai object riêng biệt trên Heap khiến c == d là false. Phương thức equals() so sánh giá trị số học nên c.equals(d) vẫn là true.",
+    "trapNote": "Luôn dùng Objects.equals() hoặc .equals() khi so sánh Wrapper classes; toán tử == chỉ so sánh địa chỉ tham chiếu và gây bug ngầm chỉ nổ khi dữ liệu vượt quá 127 trên production."
+  },
+  {
+    "id": "q-java-03",
+    "trackId": "java-core",
+    "level": "basic",
+    "question": "Xét cơ chế String Pool trong Java, đoạn code sau in ra kết quả nào?",
+    "code": "String s1 = \"spring\";\nString s2 = \"spr\" + \"ing\";\nString s3 = new String(\"spring\");\nString s4 = s3.intern();\nSystem.out.println((s1 == s2) + \", \" + (s1 == s3) + \", \" + (s1 == s4));",
+    "options": [
+      "false, false, true",
+      "true, true, true",
+      "true, false, true",
+      "true, false, false"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "explanation": "Biểu thức hằng số \"spr\" + \"ing\" được trình biên dịch gộp ngay lúc compile (constant folding) thành literal \"spring\" trong String Pool, nên s1 == s2 là true. Ngược lại, new String(\"spring\") ép tạo thêm một object mới ngoài Pool trên Heap nên s1 == s3 là false. Gọi s3.intern() trả về tham chiếu chuẩn đang nằm trong String Pool nên s1 == s4 là true.",
+    "trapNote": "Nếu nối chuỗi có biến runtime như prefix + \"ing\", JVM sẽ tạo String mới trên Heap thay vì tái dùng literal trong Pool. Ngoài ra từ Java 7 trở đi, String Pool nằm trong Heap chứ không còn ở PermGen."
+  },
+  {
+    "id": "q-java-04",
+    "trackId": "java-core",
+    "level": "intermediate",
+    "question": "Một class Product chỉ override phương thức equals() theo trường sku nhưng KHÔNG override hashCode(). Điều gì xảy ra khi thực thi đoạn code dưới đây?",
+    "code": "Map<Product, Integer> stock = new HashMap<>();\nstock.put(new Product(\"SKU-01\"), 50);\nInteger qty = stock.get(new Product(\"SKU-01\"));",
+    "options": [
+      "qty nhiều khả năng bằng null vì hai instance khác nhau nhận hashCode mặc định từ Object nên rơi vào hai bucket khác nhau",
+      "qty bằng 50 vì HashMap luôn so sánh bằng equals() trước khi kiểm tra hashCode()",
+      "Chương trình không biên dịch được nếu chỉ override equals() mà thiếu hashCode()",
+      "HashMap ném ra IllegalStateException vì phát hiện vi phạm hợp đồng equals/hashCode"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Theo hợp đồng equals/hashCode: nếu a.equals(b) trả về true thì a.hashCode() bắt buộc phải bằng b.hashCode(). Khi không override hashCode(), Object.hashCode() sinh mã băm dựa trên danh tính từng instance. HashMap tra bucket theo hashCode() trước rồi mới gọi equals() trong bucket đó, nên đối tượng Product mới tìm sai bucket và trả về null.",
+    "trapNote": "Đừng đảo ngược hợp đồng: hai object có cùng hashCode() KHÔNG bắt buộc phải bằng nhau theo equals() (đó chỉ là hash collision bình thường)."
+  },
+  {
+    "id": "q-java-05",
+    "trackId": "java-core",
+    "level": "intermediate",
+    "question": "So sánh HashSet, LinkedHashSet và TreeSet khi chèn phần tử null vào tập rỗng với cấu hình mặc định:",
+    "code": "Set<String> s1 = new HashSet<>();\nSet<String> s2 = new LinkedHashSet<>();\nSet<String> s3 = new TreeSet<>();",
+    "options": [
+      "HashSet và LinkedHashSet cho phép tối đa một phần tử null, còn TreeSet ném NullPointerException",
+      "Chỉ HashSet cho phép null, còn LinkedHashSet và TreeSet ném NullPointerException",
+      "Cả ba cấu trúc Set đều ném NullPointerException vì Set không cho phép phần tử null",
+      "Cả ba đều cho phép một phần tử null và TreeSet luôn xếp null lên đầu tiên"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "HashSet (dùng HashMap bên dưới) và LinkedHashSet (dùng LinkedHashMap, giữ thứ tự chèn) đều xử lý riêng key null vào bucket 0 nên cho phép tối đa 1 phần tử null với độ phức tạp trung bình O(1). TreeSet (dùng TreeMap cây Đỏ-Đen, O(log n)) sắp xếp bằng Comparable.compareTo() nên sẽ ném NullPointerException ngay khi thêm null theo thứ tự tự nhiên.",
+    "trapNote": "Từ Java 9+, các factory bất biến như Set.of(...) và List.of(...) cũng cấm tuyệt đối null và ném NullPointerException ngay lúc khởi tạo."
+  },
+  {
+    "id": "q-java-06",
+    "trackId": "java-core",
+    "level": "basic",
+    "question": "Phát biểu nào sau đây đúng nhất về Checked Exception và Unchecked Exception trong Java?",
+    "options": [
+      "Error như OutOfMemoryError thuộc nhóm Checked Exception nên ứng dụng luôn nên catch để tự phục hồi",
+      "Custom business exception trong ứng dụng Spring nên kế thừa Error để bỏ qua kiểm tra của compiler",
+      "Checked Exception kế thừa trực tiếp từ Exception (không qua RuntimeException) và bị compiler bắt buộc xử lý bằng try-catch hoặc khai báo throws",
+      "RuntimeException và các lớp con là Checked Exception vì chỉ kiểm tra được khi chương trình đang chạy"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "explanation": "Cây ngoại lệ Java gốc từ Throwable chia thành Error (lỗi nghiêm trọng của JVM, unchecked) và Exception. Các lớp kế thừa Exception nhưng không kế thừa RuntimeException (như IOException, SQLException) là Checked Exception bị compiler ép xử lý. RuntimeException và lớp con (NullPointerException, IllegalArgumentException) là Unchecked Exception.",
+    "trapNote": "Trong Spring Boot, custom domain exception thường nên kế thừa RuntimeException để giữ chữ ký interface gọn sạch và tương thích cơ chế rollback mặc định của @Transactional."
+  },
+  {
+    "id": "q-java-07",
+    "trackId": "java-core",
+    "level": "advanced",
+    "question": "Do cơ chế Type Erasure của Java Generics, những phát biểu nào sau đây là ĐÚNG? (Chọn tất cả đáp án đúng)",
+    "code": "List<String> strings = new ArrayList<>();\nList<Integer> ints = new ArrayList<>();\nSystem.out.println(strings.getClass() == ints.getClass());",
+    "options": [
+      "Trình biên dịch có thể tự sinh bridge method để bảo toàn đa hình khi kế thừa class hoặc interface generic",
+      "Biểu thức strings.getClass() == ints.getClass() in ra true vì kiểu tham số bị xóa khi biên dịch",
+      "JVM tạo ra hai file bytecode riêng biệt cho ArrayList<String> và ArrayList<Integer> giống C++ templates",
+      "Không thể viết biểu thức obj instanceof List<String> hoặc new T() trong class generic"
+    ],
+    "correctIndices": [
+      0,
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Java Generics dùng Type Erasure để tương thích ngược với bytecode cũ: tham số kiểu T bị xóa thành Object (hoặc cận trên như Comparable) lúc compile. Do đó ArrayList<String> và ArrayList<Integer> dùng chung một Class lúc runtime, không thể kiểm tra instanceof List<String> hay khởi tạo new T(), và javac tự sinh bridge method cho các phương thức override có kiểu generic.",
+    "trapNote": "Đừng nhầm Java Generics (erasure, một class bytecode duy nhất) với C++ Templates hay C# Reified Generics. Muốn biết kiểu T lúc runtime phải truyền Class<T> tường minh hoặc dùng TypeReference."
+  },
+  {
+    "id": "q-java-08",
+    "trackId": "java-core",
+    "level": "intermediate",
+    "question": "Đoạn code Java Stream dưới đây in ra những dòng nào theo đúng thứ tự?",
+    "code": "List<Integer> nums = List.of(1, 2, 3, 4);\nOptional<Integer> first = nums.stream()\n    .filter(n -> { System.out.print(\"F\" + n + \" \"); return n % 2 == 0; })\n    .map(n -> { System.out.print(\"M\" + n + \" \"); return n * 10; })\n    .findFirst();",
+    "options": [
+      "F1 F2 M2 ",
+      "F1 M1 F2 M2 ",
+      "Không in ra gì vì chưa gọi get() trên Optional",
+      "F1 F2 F3 F4 M2 M4 "
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Stream API thực thi theo cơ chế Lazy Evaluation và duyệt dọc từng phần tử (vertical execution) kết hợp short-circuiting. Khi gặp terminal operation findFirst(): phần tử 1 đi qua filter (in F1, sai nên dừng), phần tử 2 đi qua filter (in F2, đúng) rồi đi tiếp vào map (in M2) và thỏa mãn findFirst() nên pipeline dừng ngay lập tức mà không chạm tới 3 và 4.",
+    "trapNote": "Nếu không có terminal operation (như collect, reduce, findFirst, count) thì mọi phép biến đổi trung gian như filter và map đều không hề chạy."
+  },
+  {
+    "id": "q-java-09",
+    "trackId": "java-core",
+    "level": "advanced",
+    "question": "Một developer khai báo record OrderView(String id, List<String> items) {} và khẳng định đối tượng này hoàn toàn bất biến (deeply immutable). Nhận định nào sau đây chính xác?",
+    "options": [
+      "Đúng, vì Java record tự động sao chép sâu và đóng băng mọi Collection bên trong thành bất biến",
+      "Sai, record chỉ đảm bảo shallow immutability (các field tham chiếu là final), người gọi vẫn có thể mutate List truyền vào trừ khi thực hiện defensive copy trong compact constructor",
+      "Sai, record không thể khai báo field kiểu List mà chỉ cho phép kiểu Primitive và String",
+      "Đúng, vì record kế thừa Enum nên mọi thành phần bên trong đều không thể thay đổi sau khi khởi tạo"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "explanation": "Java record tự sinh các private final field, constructor, getter, equals, hashCode và toString, nhưng chỉ bảo vệ tham chiếu không bị gán lại (shallow immutability). Nếu List<String> bên ngoài bị gọi add() hoặc clear(), trạng thái bên trong record bị biến đổi theo. Cách chuẩn là viết compact constructor với items = List.copyOf(items). Cả record và enum đều ngầm định final và không thể extends class khác, nhưng đều có thể implements interface.",
+    "trapNote": "Với enum, mỗi hằng số là Singleton do JVM đảm bảo an toàn trước Reflection và Serialization; còn record không được dùng làm JPA @Entity vì JPA cần proxy và no-arg constructor không final."
+  },
+  {
+    "id": "q-java-10",
+    "trackId": "java-core",
+    "level": "advanced",
+    "question": "Đoạn code xóa phần tử khỏi ArrayList bên dưới thường gây ra vấn đề gì và đâu là cách khắc phục chuẩn nhất?",
+    "code": "List<String> tags = new ArrayList<>(List.of(\"java\", \"legacy\", \"spring\", \"sql\"));\nfor (String tag : tags) {\n    if (tag.equals(\"legacy\")) {\n        tags.remove(tag);\n    }\n}",
+    "options": [
+      "Chạy bình thường vì chỉ có một luồng duy nhất thao tác trên ArrayList",
+      "Ném ConcurrentModificationException do fail-fast Iterator phát hiện modCount lệch expectedModCount; sửa bằng Iterator.remove() hoặc tags.removeIf(...)",
+      "Gây deadlock vô hạn vì vòng lặp for-each khóa toàn bộ danh sách",
+      "Ném UnsupportedOperationException vì ArrayList không hỗ trợ xóa phần tử theo giá trị"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "explanation": "Vòng lặp enhanced for-each biên dịch sang dùng Iterator của ArrayList. Iterator này thuộc loại fail-fast: mỗi lần gọi next() đều kiểm tra modCount == expectedModCount. Gọi tags.remove(tag) làm tăng modCount trực tiếp trên list mà không cập nhật expectedModCount của Iterator nên ném ConcurrentModificationException ngay cả trong chương trình đơn luồng. Cách sửa chuẩn là dùng tags.removeIf(t -> t.equals(\"legacy\")) hoặc iterator.remove().",
+    "trapNote": "Tên ConcurrentModificationException rất dễ đánh lừa: nó xảy ra phổ biến ngay trong 1 thread! Ngoài ra nếu phần tử bị xóa đúng là phần tử kế cuối, vòng lặp có thể tình cờ thoát trước khi gọi next() kế tiếp khiến bug ẩn mình."
+  },
+  {
+    "id": "q-spring-01",
+    "trackId": "spring-core-mvc",
+    "level": "basic",
+    "question": "Điểm khác biệt cốt lõi giữa IoC (Inversion of Control) và DI (Dependency Injection) cùng vai trò của ApplicationContext trong Spring là gì?",
+    "options": [
+      "IoC và DI là hai tên gọi hoàn toàn giống nhau cho việc dùng từ khóa new trong Constructor",
+      "ApplicationContext chỉ hoạt động khi toàn bộ bean được cấu hình bằng XML thay vì annotation",
+      "BeanFactory mạnh hơn ApplicationContext và là container mặc định của mọi ứng dụng Spring Boot web",
+      "IoC là nguyên lý đảo ngược quyền kiểm soát khởi tạo và vòng đời đối tượng cho Container, còn DI là kỹ thuật cụ thể bơm phụ thuộc vào bean; ApplicationContext mở rộng BeanFactory với khởi tạo singleton sớm, AOP, i18n và Event"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "IoC là nguyên tắc thiết kế tổng quát (Hollywood Principle: đừng tự gọi chúng tôi, chúng tôi sẽ gọi bạn) trao quyền quản lý object cho Spring Container. DI là hình thức hiện thực hóa IoC bằng cách truyền dependency từ ngoài vào (Constructor/Setter/Field). ApplicationContext kế thừa BeanFactory và bổ sung eager initialization cho singleton beans, tích hợp AOP, Internationalization và ApplicationEventPublisher.",
+    "trapNote": "Ứng viên hay định nghĩa IoC chỉ là @Autowired — hãy tách rõ IoC là nguyên lý kiến trúc, DI là cơ chế thực thi, còn Container (ApplicationContext) là bộ máy vận hành."
+  },
+  {
+    "id": "q-spring-02",
+    "trackId": "spring-core-mvc",
+    "level": "basic",
+    "question": "Tại sao Spring Team khuyến nghị dùng Constructor Injection thay cho Field Injection (@Autowired trên field)?",
+    "code": "@Service\npublic class OrderService {\n    private final PaymentGateway paymentGateway;\n    public OrderService(PaymentGateway paymentGateway) {\n        this.paymentGateway = paymentGateway;\n    }\n}",
+    "options": [
+      "Cho phép khai báo dependency là final (bất biến), viết unit test thuần bằng new không cần Spring Context hay Reflection, và phát hiện sớm circular dependency khi khởi động",
+      "Field Injection đã bị xóa hoàn toàn từ Spring Boot 3 và không thể biên dịch",
+      "Constructor Injection luôn khởi tạo bean kiểu lazy nên giảm 50% RAM lúc startup",
+      "Constructor Injection tự động biến bean thành thread-safe ngay cả khi có mutable state"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Constructor Injection đảm bảo bean luôn ở trạng thái hợp lệ với các phụ thuộc bắt buộc gắn từ khóa final (immutability), dễ dàng mock và gọi new OrderService(mockGateway) trong pure JUnit test mà không cần Reflection hay khởi động Spring Context, đồng thời buộc circular dependency lộ ra ngay lúc startup (fail-fast). Với 1 constructor duy nhất từ Spring 4.3+, thậm chí không cần ghi @Autowired.",
+    "trapNote": "Một lợi ích thực chiến nữa: nếu class có quá nhiều tham số trong constructor (6-8 dependency), đó là tín hiệu thị giác rõ ràng cảnh báo class đang vi phạm SRP (God Service), điều mà Field Injection dễ che giấu."
+  },
+  {
+    "id": "q-spring-03",
+    "trackId": "spring-core-mvc",
+    "level": "intermediate",
+    "question": "Một bean OrderProcessor có scope mặc định (singleton) inject trực tiếp một bean CartContext có scope là prototype qua constructor. Điều gì xảy ra khi 100 request gọi OrderProcessor?",
+    "options": [
+      "Chỉ có đúng 1 instance CartContext được tạo và inject lúc khởi tạo OrderProcessor, nên cả 100 request dùng chung cùng một instance đó",
+      "Spring tự gọi @PreDestroy trên CartContext sau mỗi lần kết thúc phương thức",
+      "Spring ném BeanCreationException ngay lúc startup vì cấm inject prototype vào singleton",
+      "Spring tự tạo 100 instance CartContext mới, mỗi request nhận một bản riêng biệt"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Bean singleton chỉ được khởi tạo và inject dependency một lần duy nhất khi ApplicationContext dựng lên. Vì vậy inject trực tiếp một prototype bean vào singleton sẽ giữ chặt đúng 1 instance prototype đó suốt vòng đời ứng dụng. Để mỗi lần gọi lấy một instance mới, cần inject ObjectProvider<CartContext>, dùng @Lookup, hoặc cấu hình proxyMode = ScopedProxyMode.TARGET_CLASS.",
+    "trapNote": "Lưu ý thêm 2 bẫy về scope: (1) Spring singleton là duy nhất trong mỗi ApplicationContext chứ không phải toàn JVM; (2) Spring KHÔNG quản lý toàn bộ vòng đời bean prototype nên sẽ KHÔNG gọi @PreDestroy cho nó."
+  },
+  {
+    "id": "q-spring-04",
+    "trackId": "spring-core-mvc",
+    "level": "basic",
+    "question": "Có hai bean cùng cài đặt interface NotificationSender như đoạn code dưới đây. Khi PaymentService được inject, bean nào sẽ được Spring chọn?",
+    "code": "@Component(\"emailSender\")\n@Primary\npublic class EmailSender implements NotificationSender {}\n\n@Component(\"smsSender\")\npublic class SmsSender implements NotificationSender {}\n\n@Service\npublic class PaymentService {\n    public PaymentService(@Qualifier(\"smsSender\") NotificationSender sender) {}\n}",
+    "options": [
+      "Spring inject ngẫu nhiên một trong hai bean tùy thứ tự quét classpath",
+      "SmsSender vì @Qualifier chỉ định đích danh và luôn ghi đè @Primary",
+      "Ném NoUniqueBeanDefinitionException vì xung đột giữa @Primary và @Qualifier",
+      "EmailSender vì @Primary luôn có độ ưu tiên cao nhất toàn hệ thống"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "explanation": "Khi có nhiều bean cùng kiểu mà không có chỉ dẫn, Spring ném NoUniqueBeanDefinitionException. @Primary đánh dấu ứng viên mặc định dùng chung khi không chỉ định cụ thể, còn @Qualifier chọn đích danh một bean cụ thể tại điểm inject và luôn có độ ưu tiên cao hơn @Primary.",
+    "trapNote": "Mẹo kiến trúc: dùng @Primary cho implementation phổ biến nhất (ví dụ Primary DataSource) và dùng @Qualifier cho các trường hợp ngoại lệ cần trỏ tường minh (ví dụ Read-Replica DataSource)."
+  },
+  {
+    "id": "q-spring-05",
+    "trackId": "spring-core-mvc",
+    "level": "advanced",
+    "question": "Trong vòng đời Spring Bean, vai trò của BeanPostProcessor và thời điểm Spring AOP bọc bean bằng Proxy diễn ra như thế nào?",
+    "options": [
+      "postProcessBeforeInitialization chạy trước @PostConstruct/afterPropertiesSet, còn postProcessAfterInitialization chạy sau đó — đây chính là nơi Spring AOP (AbstractAutoProxyCreator) bọc bean gốc thành Proxy",
+      "BeanPostProcessor chỉ chạy một lần duy nhất trước khi đọc BeanDefinition, và AOP Proxy được tạo trước khi gọi constructor",
+      "BeanPostProcessor chỉ áp dụng cho các bean được gắn @Aspect hoặc @Transactional",
+      "Spring AOP chỉ bọc Proxy khi request HTTP đầu tiên gọi vào Controller"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Thứ tự chuẩn trong Bean Lifecycle: Instantiate (constructor) -> Populate properties (DI) -> Aware callbacks -> BeanPostProcessor.postProcessBeforeInitialization -> @PostConstruct / InitializingBean.afterPropertiesSet -> BeanPostProcessor.postProcessAfterInitialization (nơi AnnotationAwareAspectJAutoProxyCreator bọc bean gốc bằng JDK/CGLIB Proxy). Khác với BeanFactoryPostProcessor vốn can thiệp vào metadata BeanDefinition trước khi tạo instance.",
+    "trapNote": "Hiểu đúng vị trí postProcessAfterInitialization giải thích vì sao gọi phương thức có @Transactional bên trong @PostConstruct có thể không đi qua AOP Proxy và không mở transaction."
+  },
+  {
+    "id": "q-spring-06",
+    "trackId": "spring-core-mvc",
+    "level": "intermediate",
+    "question": "Xét đoạn code phát sự kiện sau khi lưu đơn hàng trong Spring. Rủi ro nào xảy ra nếu dùng @EventListener thông thường thay vì @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)?",
+    "code": "@Transactional\npublic void placeOrder(Order order) {\n    orderRepository.save(order);\n    eventPublisher.publishEvent(new OrderCreatedEvent(order.getId()));\n    inventoryClient.reserveOrThrow(order);\n}",
+    "options": [
+      "@TransactionalEventListener tự động biến sự kiện thành Kafka message bền vững qua ổ đĩa",
+      "@EventListener chạy đồng bộ ngay tại dòng publishEvent trước khi transaction commit; nếu inventoryClient ném exception gây rollback DB, email hoặc message Kafka đã bị gửi đi tạo ra dữ liệu ma (phantom event)",
+      "@EventListener luôn chạy trên một thread riêng nên OrderCreatedEvent không bao giờ đọc được dữ liệu",
+      "Không có khác biệt nào vì Spring tự trì hoãn mọi @EventListener đến sau khi commit"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "explanation": "Mặc định ApplicationEventPublisher gọi các @EventListener đồng bộ trên cùng thread và ngay bên trong transaction đang mở. Nếu bước sau ném lỗi khiến DB rollback, side-effect bên ngoài (gửi email, gọi webhook, đẩy queue) đã xảy ra và không thể rút lại. @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT) chỉ kích hoạt listener sau khi transaction commit thành công.",
+    "trapNote": "Bẫy phụ rất hay hỏi: nếu bên trong @TransactionalEventListener(AFTER_COMMIT) bạn cần ghi thêm vào DB, transaction cũ đã đóng rồi nên phải gắn @Transactional(propagation = Propagation.REQUIRES_NEW)!"
+  },
+  {
+    "id": "q-spring-07",
+    "trackId": "spring-core-mvc",
+    "level": "intermediate",
+    "question": "Trong cơ chế Externalized Configuration của Spring Boot, giả sử thuộc tính server.port được định nghĩa ở nhiều nơi cùng lúc. Thứ tự ưu tiên từ CAO đến THẤP nào là chính xác?",
+    "options": [
+      "Tham số dòng lệnh --server.port > biến môi trường SERVER_PORT > application-prod.yml (khi active profile prod) > application.yml",
+      "Biến môi trường SERVER_PORT > tham số dòng lệnh --server.port > application.yml > application-prod.yml",
+      "application-prod.yml luôn ghi đè cả tham số dòng lệnh và biến môi trường",
+      "application.yml > application-prod.yml > biến môi trường SERVER_PORT > tham số dòng lệnh --server.port"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Spring Boot áp dụng chuỗi ưu tiên PropertySource rõ ràng giúp vận hành linh hoạt trên Docker/Kubernetes mà không cần rebuild file JAR: Command-line arguments (--server.port=9090) cao hơn OS Environment Variables (SERVER_PORT=8081), cao hơn file cấu hình theo profile đang bật (application-prod.yml), và cuối cùng mới tới application.yml mặc định.",
+    "trapNote": "Kết hợp @Profile(\"prod\") cho phép bật/tắt bean theo môi trường, và hãy ưu tiên @ConfigurationProperties có type-safety + validation thay vì rải rác hàng chục @Value khó kiểm soát."
+  },
+  {
+    "id": "q-spring-08",
+    "trackId": "spring-core-mvc",
+    "level": "intermediate",
+    "question": "Trong kiến trúc Spring MVC, luồng xử lý chuẩn của một REST request đi qua DispatcherServlet diễn ra theo trình tự nào?",
+    "options": [
+      "DispatcherServlet gọi thẳng Controller bằng tên URL mà không cần HandlerMapping hay HandlerAdapter",
+      "HandlerInterceptor -> Servlet Filter -> Controller -> DispatcherServlet -> HandlerMapping",
+      "DispatcherServlet -> ViewResolver -> Controller -> HandlerMapping -> HttpMessageConverter",
+      "Servlet Filter -> DispatcherServlet -> HandlerMapping -> HandlerInterceptor.preHandle -> HandlerAdapter (gọi Controller & HttpMessageConverter) -> postHandle/afterCompletion"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Request đi qua các Servlet Filter (như Spring Security FilterChain) trước khi vào DispatcherServlet (Front Controller). DispatcherServlet hỏi HandlerMapping để tìm HandlerExecutionChain (gồm controller method và các HandlerInterceptor), chạy preHandle(), sau đó ủy quyền cho HandlerAdapter giải tham số (dùng HttpMessageConverter để parse JSON), gọi Controller và serialize body trả về, rồi chạy postHandle() và afterCompletion().",
+    "trapNote": "Phân biệt Filter (tầng Servlet container, chạy ngoài DispatcherServlet, không biết Controller method nào sẽ chạy) với HandlerInterceptor (tầng Spring MVC, tiếp cận được HandlerMethod và annotation của Controller)."
+  },
+  {
+    "id": "q-spring-09",
+    "trackId": "spring-core-mvc",
+    "level": "advanced",
+    "question": "Với giá trị chuỗi name = \"   \" (chỉ chứa khoảng trắng) và nhu cầu phân tách luật validate khi tạo mới (OnCreate) so với cập nhật (OnUpdate), nhận định nào sau đây ĐÚNG? (Chọn tất cả đáp án đúng)",
+    "code": "public record UserRequest(\n    @NotNull(groups = OnUpdate.class) Long id,\n    @NotBlank(groups = {OnCreate.class, OnUpdate.class}) String name\n) {}",
+    "options": [
+      "@NotBlank có thể dùng cho cả kiểu Long và List<String> để kiểm tra phần tử rỗng",
+      "@NotEmpty báo lỗi cho chuỗi \"   \" giống hệt @NotBlank",
+      "Với chuỗi \"   \", cả @NotNull và @NotEmpty đều hợp lệ (pass), chỉ có @NotBlank báo lỗi",
+      "Cần dùng @Validated(OnCreate.class) của Spring trên tham số Controller thay vì @Valid tiêu chuẩn vì @Valid không hỗ trợ tham số groups"
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Với kiểu String: @NotNull chỉ chặn null; @NotEmpty chặn null và \"\" (độ dài 0) nhưng vẫn cho qua chuỗi toàn dấu cách \"   \"; chỉ @NotBlank trim khoảng trắng trước khi kiểm tra nên chặn cả null, \"\" và \"   \" (và @NotBlank chỉ áp dụng cho CharSequence). Chuẩn Jakarta @Valid không có thuộc tính chọn group, do đó phải dùng Spring @Validated(OnCreate.class) để kích hoạt Validation Groups.",
+    "trapNote": "Đặt nhầm @NotEmpty cho trường username/fullName là lỗ hổng validation phổ biến khiến database lưu toàn tên khoảng trắng."
+  },
+  {
+    "id": "q-spring-10",
+    "trackId": "spring-core-mvc",
+    "level": "advanced",
+    "question": "Khi thiết kế xử lý lỗi tập trung bằng @RestControllerAdvice kết hợp ProblemDetail (RFC 7807 / RFC 9457) trong Spring Boot 3, nhận định nào sau đây chính xác?",
+    "code": "@RestControllerAdvice\npublic class GlobalExceptionHandler {\n    @ExceptionHandler(OrderNotFoundException.class)\n    public ProblemDetail handleNotFound(OrderNotFoundException ex) {\n        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());\n        pd.setTitle(\"Order Not Found\");\n        return pd;\n    }\n}",
+    "options": [
+      "@RestControllerAdvice tự động bắt mọi lỗi kể cả lỗi xác thực JWT xảy ra bên trong Spring Security Filter trước khi request tới DispatcherServlet",
+      "ProblemDetail không cho phép thêm các trường mở rộng tùy biến như errorCode hoặc traceId",
+      "ProblemDetail trả về Content-Type application/problem+json với cấu trúc chuẩn gồm type, title, status, detail, instance giúp client xử lý lỗi nhất quán mà không lộ stack trace",
+      "Để dùng ProblemDetail phải tự viết lại toàn bộ HttpMessageConverter từ đầu"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "explanation": "Spring Framework 6 / Boot 3 tích hợp sẵn ProblemDetail chuẩn RFC 7807/9457 trả về media type application/problem+json cùng các trường chuẩn hóa (type, title, status, detail, instance) và hỗ trợ thêm thuộc tính mở rộng qua setProperty(\"errorCode\", ...). Điều này tránh lộ stack trace nội bộ và thống nhất hợp đồng lỗi cho mọi microservice.",
+    "trapNote": "Bẫy production rất hay gặp: lỗi Authentication/AccessDenied xảy ra trong Security FilterChain TRƯỚC khi vào DispatcherServlet nên @RestControllerAdvice không bắt được trực tiếp, trừ khi cấu hình AuthenticationEntryPoint/AccessDeniedHandler ủy quyền sang HandlerExceptionResolver."
+  },
+  {
+    "id": "q-ood-01",
+    "trackId": "ood-uml",
+    "level": "basic",
+    "question": "Sự khác biệt cốt lõi giữa Conceptual Design và Technical Design trong thiết kế hướng đối tượng là gì?",
+    "options": [
+      "Conceptual Design chỉ viết mã giả thuật toán, còn Technical Design chỉ vẽ giao diện UI cho khách hàng duyệt",
+      "Hai giai đoạn tách rời một chiều tuyệt đối, khi đã sang Technical Design thì không bao giờ quay lại chỉnh Conceptual Design",
+      "Conceptual Design phải chốt cứng kiểu dữ liệu Java và schema SQL ngay từ ngày đầu để tránh thay đổi",
+      "Conceptual Design xác định hệ thống làm CÁI GÌ (components, connections, responsibilities) cùng stakeholder qua Mockups/CRC và cố tình trì hoãn chi tiết kỹ thuật; Technical Design mô tả LÀM THẾ NÀO bằng UML đủ chi tiết để lập trình, kèm vòng phản hồi ngược"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Conceptual Design là cầu nối giao tiếp với khách hàng/BA nhằm làm rõ bài toán (WHAT) bằng ngôn ngữ miền, mockup và CRC cards mà chưa vướng chi tiết framework hay DB. Technical Design dịch các khái niệm đó thành bản vẽ kỹ thuật (HOW) gồm class, kiểu dữ liệu, chữ ký method và UML để chia task code. Nếu phát hiện ràng buộc kỹ thuật bất khả thi, đội ngũ phải phản hồi ngược lại để điều chỉnh Conceptual Design.",
+    "trapNote": "Nhảy thẳng vào vẽ UML Class Diagram chi tiết hoặc chọn database ngay trong giai đoạn Conceptual dễ dẫn đến xây dựng đúng kỹ thuật nhưng sai hoàn toàn nhu cầu nghiệp vụ."
+  },
+  {
+    "id": "q-ood-02",
+    "trackId": "ood-uml",
+    "level": "basic",
+    "question": "Trong kỹ thuật CRC Cards (Class - Responsibility - Collaborator), tại sao kích thước tấm thẻ giấy lại cố tình được thiết kế rất nhỏ?",
+    "options": [
+      "Kích thước nhỏ đóng vai trò cơ chế tự kiểm soát thiết kế: khi thẻ hết chỗ ghi trách nhiệm, đó là tín hiệu rõ ràng cho thấy class đang quá cồng kềnh và cần tách nhỏ",
+      "Để chỉ ghi được tên class mà không cần ghi danh sách lớp cộng tác",
+      "Để tiết kiệm giấy in khi lưu trữ tài liệu vào kho dự án",
+      "Vì mỗi thẻ CRC chỉ được phép chứa đúng một thuộc tính private duy nhất"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Thẻ CRC gồm 3 vùng: Class Name (trên cùng), Responsibilities (bên trái) và Collaborators (bên phải). Kích thước chật hẹp cố tình ngăn việc nhồi nhét quá nhiều trách nhiệm vào một đối tượng (tránh God Class). Khi diễn thử kịch bản (role-play) trên thẻ CRC với chi phí gần như bằng 0, nhóm thiết kế nhanh chóng phát hiện lớp bị thiếu hoặc sự phân chia trách nhiệm bất hợp lý.",
+    "trapNote": "Ví dụ kinh điển: nếu nhồi mọi việc vào thẻ ATM thì thẻ lập tức chật kín — tín hiệu buộc phải tách thành CardReader, Keypad, Display và CashDispenser."
+  },
+  {
+    "id": "q-ood-03",
+    "trackId": "ood-uml",
+    "level": "basic",
+    "question": "Trong mô hình phân loại đối tượng Entity - Boundary - Control (EBC), sự phân bổ vai trò nào sau đây là chính xác?",
+    "options": [
+      "Control phải chứa toàn bộ câu lệnh SQL và mã HTML để giảm số lượng class trong dự án",
+      "Entity giao tiếp trực tiếp với màn hình UI; Boundary lưu dữ liệu nghiệp vụ dài hạn; Control chỉ chứa getter/setter",
+      "Entity đại diện cho dữ liệu và luật nghiệp vụ cốt lõi; Boundary làm cầu nối giao tiếp ở biên hệ thống (UI, REST Controller, external API); Control điều phối luồng xử lý của use case",
+      "Boundary và Entity có thể gộp làm một trong mọi ứng dụng để tăng tốc độ phát triển"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "explanation": "Phân tách EBC giữ kiến trúc sạch và dễ bảo trì: Entity (ví dụ Customer, Invoice, Order) giữ trạng thái và bất biến nghiệp vụ; Boundary (ví dụ REST Controller, UI Form, PaymentHttpClient) cô lập giao tiếp với tác nhân hoặc hệ thống bên ngoài; Control (ví dụ CheckoutService / OrderCoordinator) điều phối tuần tự tương tác giữa Boundary và Entity.",
+    "trapNote": "Khi đặt logic nghiệp vụ vào REST Controller (Boundary) hoặc để Entity tự gọi HTTP ra ngoài, hệ thống trở nên gắn kết chặt (tight coupling) và rất khó viết unit test."
+  },
+  {
+    "id": "q-ood-04",
+    "trackId": "ood-uml",
+    "level": "intermediate",
+    "question": "Trong UML Class Diagram và nguyên lý Encapsulation, ký hiệu tầm nhìn (visibility) và cách bảo vệ tính đóng gói nào sau đây là ĐÚNG? (Chọn tất cả đáp án đúng)",
+    "options": [
+      "Trong UML Class Diagram, dấu cộng (+) biểu thị private và dấu trừ (-) biểu thị public",
+      "Encapsulation thực thụ tạo ra Abstraction Barrier kết hợp Gatekeeping: kiểm tra luật nghiệp vụ trong domain method và không trả tham chiếu trực tiếp tới mutable List nội bộ",
+      "Đặt mọi field là private rồi tự động sinh public getter và setter cho tất cả các field luôn đảm bảo Encapsulation hoàn hảo",
+      "Trong UML: dấu trừ (-) là private, dấu cộng (+) là public, dấu thăng (#) là protected và dấu ngã (~) là package-private"
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "UML quy ước tầm nhìn chuẩn: - private, + public, # protected, ~ package-private. Encapsulation không phải là thủ tục máy móc để private rồi phơi toàn bộ trạng thái qua getter/setter (biến class thành struct lộ thiên), mà là tư duy Black Box kết hợp Gatekeeping — ví dụ chỉ cho phép đổi trạng thái qua phương thức nghiệp vụ có kiểm tra điều kiện và trả bản sao bất biến cho các collection nội bộ.",
+    "trapNote": "Trả trực tiếp return this.items; trên một ArrayList private phá vỡ hoàn toàn tính đóng gói vì bên ngoài có thể gọi order.getItems().clear() làm hỏng bất biến của đối tượng."
+  },
+  {
+    "id": "q-ood-05",
+    "trackId": "ood-uml",
+    "level": "intermediate",
+    "question": "So sánh ba quan hệ Association, Aggregation và Composition trong UML Class Diagram, cặp mô tả nào chính xác nhất?",
+    "options": [
+      "Aggregation (hình thoi đen đặc) mạnh hơn Composition (hình thoi rỗng) vì xóa Whole sẽ xóa toàn bộ Part",
+      "Association luôn yêu cầu Whole sở hữu độc quyền Part và không cho phép hai class tương tác độc lập",
+      "Aggregation (hình thoi rỗng ở phía Whole): quan hệ HAS-A lỏng, các Part có vòng đời độc lập và có thể được chia sẻ; Composition (hình thoi đen đặc ở phía Whole): sở hữu chặt, vòng đời Part phụ thuộc hoàn toàn vào Whole",
+      "Composition và Inheritance là hai tên gọi khác nhau của cùng một quan hệ IS-A"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "explanation": "Association (đường thẳng trơn) biểu diễn mối liên hệ biết/sử dụng nhau thông thường. Aggregation (hình thoi trắng ở phía tổng thể) mô tả quan hệ tổng thể-bộ phận có vòng đời độc lập (ví dụ Playlist và Song: xóa Playlist thì Song vẫn tồn tại và có thể nằm trong Playlist khác). Composition (hình thoi đen đặc ở phía tổng thể) mô tả sở hữu độc quyền với vòng đời sinh-tử gắn liền (ví dụ Building và Room, Order và OrderLine).",
+    "trapNote": "Hãy kiểm tra theo 3 trục Decomposition: Multiplicity, Lifetime (độc lập hay phụ thuộc) và Sharing (có dùng chung được không) để phân biệt dứt khoát Aggregation với Composition."
+  },
+  {
+    "id": "q-ood-06",
+    "trackId": "ood-uml",
+    "level": "intermediate",
+    "question": "Xét nguyên lý High Cohesion và Loose Coupling cùng 3 chiều đo Coupling (Degree, Ease, Flexibility), dấu hiệu nào cho thấy thiết kế kém?",
+    "options": [
+      "Giao tiếp qua interface hẹp thay vì phụ thuộc trực tiếp vào lớp cài đặt cụ thể",
+      "Giữ số lượng khái niệm một module quản lý trong giới hạn nhận thức Miller khoảng 7 mục",
+      "Một class tập trung vào một trách nhiệm rõ ràng với 4 đến 6 method gắn kết trực tiếp với dữ liệu nội bộ của nó",
+      "Phương thức Sensor.get(int type) nhận cờ điều khiển 0 để đọc nhiệt độ và 1 để đọc độ ẩm — làm giảm Ease (khó hiểu nếu không đọc ruột hàm) và tạo Low Cohesion"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Coupling được đánh giá qua 3 chiều: Degree (số lượng kết nối/tham số), Ease (mức độ rõ ràng dễ gọi không cần đọc cài đặt bên trong) và Flexibility (dễ thay thế module). Dùng cờ điều khiển mơ hồ như Sensor.get(0/1) làm người gọi phải đoán ý nghĩa con số (giảm Ease) và gộp nhiều mục đích rời rạc vào một hàm (Low Cohesion). Nên tách thành getTemperature() và getHumidity().",
+    "trapNote": "Luôn tồn tại trade-off giữa Coupling và Cohesion: tách class quá vụn một cách cực đoan làm số lượng dây nối giữa các class tăng vọt (High Coupling) mà không mang lại lợi ích bảo trì."
+  },
+  {
+    "id": "q-ood-07",
+    "trackId": "ood-uml",
+    "level": "intermediate",
+    "question": "Xét quy tắc Information Hiding và Access Modifiers trong Java, dòng nào trong class Child (nằm ở package KHÁC với Parent) sẽ gây lỗi biên dịch?",
+    "code": "// File: pkgA/Parent.java\npackage pkgA;\npublic class Parent {\n    public int a = 1;\n    protected int b = 2;\n    int c = 3;\n    private int d = 4;\n}\n\n// File: pkgB/Child.java\npackage pkgB;\nimport pkgA.Parent;\npublic class Child extends Parent {\n    void inspect() {\n        System.out.println(a); // (1)\n        System.out.println(b); // (2)\n        System.out.println(c); // (3)\n        System.out.println(d); // (4)\n    }\n}",
+    "options": [
+      "Dòng (2), (3) và (4) đều lỗi biên dịch vì chỉ public mới vượt qua ranh giới package",
+      "Chỉ dòng (4) lỗi biên dịch vì subclass luôn truy cập được cả protected và default",
+      "Không dòng nào lỗi vì Child kế thừa toàn bộ trường của Parent",
+      "Dòng (3) và dòng (4) đều lỗi biên dịch vì default (package-private) chỉ cho phép truy cập trong cùng package, KHÔNG cho subclass khác package"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Trong Java: public truy cập mọi nơi; protected truy cập trong cùng package VÀ từ subclass ở package khác; default (không ghi modifier / package-private) CHỈ truy cập được trong cùng package (subclass khác package KHÔNG thấy); private chỉ nội bộ trong class. Do đó dòng (3) truy cập c và dòng (4) truy cập d đều lỗi compile.",
+    "trapNote": "Phân biệt rõ: Information Hiding là mục tiêu thiết kế (giấu các quyết định dễ thay đổi sau ranh giới module), còn Encapsulation và Access Modifiers là cơ chế hiện thực hóa mục tiêu đó."
+  },
+  {
+    "id": "q-ood-08",
+    "trackId": "ood-uml",
+    "level": "advanced",
+    "question": "So sánh UML Sequence Diagram và UML State Diagram, khẳng định nào sau đây là chính xác?",
+    "options": [
+      "State Diagram luôn bắt buộc phải có điểm kết thúc Termination (vòng tròn đồng tâm) ngay cả với hệ thống chạy liên tục 24/7",
+      "Sequence Diagram và State Diagram có thể thay thế hoàn toàn cho nhau vì cả hai đều vẽ một đối tượng duy nhất",
+      "Trong Sequence Diagram, mũi tên nét đứt biểu diễn lời gọi đồng bộ còn mũi tên nét liền biểu diễn giá trị trả về",
+      "Sequence Diagram mô tả tương tác theo thời gian giữa NHIỀU đối tượng (mũi tên nét liền là lời gọi, mũi tên nét đứt là phản hồi, khung alt/loop cho rẽ nhánh và lặp); State Diagram mô tả vòng đời của MỘT đối tượng (entry/do/exit và chuyển trạng thái event [guard] / action)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Sequence Diagram nhấn mạnh trình tự trao đổi thông điệp giữa nhiều Actor/Object dọc theo lifeline và activation bar (call = mũi tên nét liền, return = mũi tên nét đứt, điều kiện = alt, vòng lặp = loop). Ngược lại, State Diagram tập trung vào toàn bộ máy trạng thái của một đối tượng đơn lẻ (ví dụ Order hoặc VendingMachine) với hoạt động entry/do/exit, điều kiện canh [guard] và hành động chuyển tiếp.",
+    "trapNote": "Trong phỏng vấn System Design, hãy dùng Sequence Diagram để trình bày luồng API giữa Client -> Gateway -> Service -> DB, và dùng State Diagram để chứng minh bạn không bỏ sót nhánh biên như Cancel hoặc Timeout của Order."
+  },
+  {
+    "id": "q-ood-09",
+    "trackId": "ood-uml",
+    "level": "advanced",
+    "question": "Tại sao cấu trúc kế thừa Square extends Rectangle dưới đây là ví dụ kinh điển vi phạm nguyên lý Liskov Substitution Principle (LSP)?",
+    "code": "class Rectangle {\n    protected int width, height;\n    public void setWidth(int w) { this.width = w; }\n    public void setHeight(int h) { this.height = h; }\n    public int area() { return width * height; }\n}\n\nclass Square extends Rectangle {\n    @Override public void setWidth(int w) { this.width = w; this.height = w; }\n    @Override public void setHeight(int h) { this.width = h; this.height = h; }\n}",
+    "options": [
+      "Vì hàm client nhận Rectangle kỳ vọng setWidth(5) và setHeight(4) hoạt động độc lập cho diện tích 20, nhưng khi truyền Square vào thì diện tích thành 16 — phá vỡ postcondition/invariant của lớp cha",
+      "Vì Square không thể dùng từ khóa @Override cho hai phương thức liên tiếp",
+      "Vì lớp Rectangle sử dụng modifier protected thay vì private cho width và height",
+      "Vì trong toán học hình vuông không phải là hình chữ nhật nên không bao giờ mô hình hóa được trong OOP"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "LSP yêu cầu mọi đối tượng của lớp con phải thay thế được cho lớp cha mà không làm sai lệch hành vi đúng đắn của chương trình (không siết chặt precondition, không nới lỏng postcondition, không phá invariant hay ném UnsupportedOperationException bất ngờ). Ở đây hành vi mutable của Rectangle có bất biến width và height độc lập, nhưng Square buộc width == height nên phá vỡ kỳ vọng của client đa hình. Cách sửa là dùng interface chung Shape thay vì kế thừa mutable Rectangle.",
+    "trapNote": "Quan hệ IS-A ngoài đời thực (hình vuông là hình chữ nhật, chim cánh cụt là chim) KHÔNG tự động đồng nghĩa IS-A về hành vi trong OOP — luôn kiểm tra theo hành vi (behavioral subtyping)."
+  },
+  {
+    "id": "q-ood-10",
+    "trackId": "ood-uml",
+    "level": "advanced",
+    "question": "Trong kỹ thuật Model Checking (như TLA+, Spin, JPF) dùng để kiểm chứng hệ thống đồng thời, phát biểu nào sau đây chính xác?",
+    "options": [
+      "Muốn kiểm chứng chính xác thì bắt buộc phải đưa toàn bộ hàng triệu bản ghi production vào model checker",
+      "Deadlock trong mô hình trạng thái là trạng thái có quá nhiều cạnh chuyển ra ngoài cùng lúc",
+      "Gồm 3 pha: Modeling (mô hình trạng thái + properties + sanity checks) -> Running (duyệt tự động mọi kịch bản đan xen luồng) -> Analysis (phân tích Counterexample khi phát hiện lỗi như Deadlock); áp dụng Small World Assumption để tránh State Space Explosion",
+      "Model Checking chỉ chạy vài kịch bản test thủ công giống Unit Test nên không thể tìm ra race condition"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "explanation": "Model Checking duyệt cạn không gian trạng thái trên mọi cách đan xen luồng (interleavings) mà Unit Test thông thường rất dễ bỏ lọt. Khi một property bị vi phạm (ví dụ rơi vào Deadlock — trạng thái không phải đích nhưng không có cạnh thoát ra), công cụ trả về một Counterexample trace chỉ rõ chuỗi bước tái hiện lỗi. Vì số trạng thái tăng hàm mũ theo số biến (2^n, State Space Explosion), kỹ sư phải áp dụng Small World Assumption để thu gọn quy mô mô hình nhưng vẫn giữ nguyên cấu trúc lỗi.",
+    "trapNote": "Đừng quên bước Sanity Checks ở pha Modeling: nếu mô hình bị viết quá chặt khiến hệ thống không bao giờ đi tới trạng thái hợp lệ, model checker vẫn báo pass giả tạo (vacuous truth)."
+  },
+  {
+    "id": "q-dp-01",
+    "trackId": "design-patterns",
+    "level": "basic",
+    "question": "Trong mẫu Singleton cài đặt bằng Double-Checked Locking (DCL) dưới đây, tại sao từ khóa volatile trên biến instance là BẮT BUỘC để an toàn đa luồng?",
+    "code": "public class ConfigManager {\n    private static volatile ConfigManager instance;\n    private ConfigManager() {}\n    public static ConfigManager getInstance() {\n        if (instance == null) {\n            synchronized (ConfigManager.class) {\n                if (instance == null) {\n                    instance = new ConfigManager();\n                }\n            }\n        }\n        return instance;\n    }\n}",
+    "options": [
+      "Vì thiếu volatile thì khối synchronized bên trong không có tác dụng khóa luồng",
+      "Vì volatile tự động chặn Reflection và Serialization tạo thêm instance thứ hai",
+      "Vì volatile đảm bảo hàm getInstance() luôn cấp phát đối tượng trên Stack thay vì Heap",
+      "Vì volatile ngăn chặn JVM/CPU đảo thứ tự lệnh (instruction reordering) khi thực thi new ConfigManager(), tránh việc luồng khác đọc phải tham chiếu khác null nhưng đối tượng mới khởi tạo dở dang"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Lệnh instance = new ConfigManager() gồm 3 bước mức thấp: (1) cấp phát bộ nhớ, (2) chạy constructor khởi tạo các field, (3) gán địa chỉ vào biến instance. Nếu không có volatile, CPU/JIT có thể đảo thành (1) -> (3) -> (2): một luồng khác kiểm tra if (instance == null) ở vòng ngoài thấy khác null và trả về đối tượng chưa chạy xong constructor! Từ khóa volatile tạo rào chắn bộ nhớ (memory barrier) cấm đảo thứ tự này.",
+    "trapNote": "Cách cài đặt Singleton gọn và an toàn hơn nữa trong Java là Bill Pugh Initialization-on-demand Holder (static inner class) hoặc Enum Singleton (chống luôn cả Reflection và Serialization)."
+  },
+  {
+    "id": "q-dp-02",
+    "trackId": "design-patterns",
+    "level": "basic",
+    "question": "Điểm khác biệt nền tảng giữa Factory Object (Simple Factory) và Factory Method Pattern (GoF) là gì?",
+    "options": [
+      "Factory Method bắt buộc phải dùng phương thức static để không thể bị override",
+      "Factory Object gom logic khởi tạo vào một lớp riêng và dùng Composition; còn Factory Method là mẫu GoF dùng Kế thừa — lớp cha trừu tượng (Creator) định nghĩa luồng chung và để lớp con (ConcreteCreator) quyết định khởi tạo ConcreteProduct nào bằng cách override factory method",
+      "Hai khái niệm hoàn toàn giống hệt nhau về cấu trúc UML lẫn mục đích mở rộng",
+      "Factory Object là mẫu GoF chính thức dùng kế thừa, còn Factory Method không thuộc 23 mẫu GoF"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "explanation": "Factory Object (Simple Factory, ví dụ KnifeStore gọi KnifeFactory.createKnife(type)) chỉ là idiom dùng Composition để tách logic new khỏi client và KHÔNG thuộc 23 mẫu GoF; mỗi lần thêm loại mới vẫn phải sửa switch/if trong factory. Ngược lại, Factory Method là mẫu GoF chuẩn tuân theo OCP: lớp cha abstract Creator chứa luồng xử lý chung và gọi phương thức trừu tượng createProduct(), để các ConcreteCreator subclass tự quyết định sản phẩm cụ thể.",
+    "trapNote": "Trong phỏng vấn đừng nhầm Simple Factory với Factory Method, và cũng đừng tạo tràn lan cây kế thừa Creator nếu bài toán chỉ có 2-3 class đơn giản ít thay đổi (Code Smell: Speculative Generality)."
+  },
+  {
+    "id": "q-dp-03",
+    "trackId": "design-patterns",
+    "level": "basic",
+    "question": "Khi nào nên chọn Facade Pattern thay vì Adapter Pattern?",
+    "options": [
+      "Chọn Facade khi muốn cung cấp một giao diện mới đơn giản, thống nhất để che giấu độ phức tạp của cả một subsystem nhiều lớp; chọn Adapter khi cần chuyển đổi giao diện của một lớp có sẵn không tương thích sang đúng target interface mà client đang mong đợi",
+      "Cả hai đều bắt buộc phải dùng kế thừa đa lớp để hoạt động trong Java",
+      "Chọn Facade để sửa đổi mã nguồn của thư viện bên thứ ba, còn Adapter để ghép nhiều microservice thành một monolith",
+      "Facade chỉ dùng cho tầng database, còn Adapter chỉ dùng cho giao diện frontend"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Cả Facade và Adapter đều là Structural Pattern dùng wrapper nhưng khác biệt rõ về ý định (intent): Facade định nghĩa một interface MỚI gọn nhẹ hơn phía trước cả một hệ thống con phức tạp (ví dụ BankFacade che giấu AccountService, FraudService, LedgerService). Adapter không nhằm đơn giản hóa mà nhằm làm hai giao diện không khớp nhau có thể làm việc cùng nhau theo đúng target interface sẵn có (ví dụ bọc thư viện thanh toán LegacyPay cho khớp interface PaymentGateway).",
+    "trapNote": "Một câu trả lời ấn tượng trong phỏng vấn: Adapter làm cho thứ sẵn có TƯƠNG THÍCH với giao diện cũ, còn Facade tạo ra giao diện MỚI ĐƠN GIẢN HƠN che đi hệ thống con phức tạp."
+  },
+  {
+    "id": "q-dp-04",
+    "trackId": "design-patterns",
+    "level": "intermediate",
+    "question": "Bài toán nào sau đây là ứng dụng chuẩn mực nhất của Composite Pattern?",
+    "options": [
+      "Ghi lại lịch sử thao tác để hỗ trợ Undo và Redo trong trình soạn thảo văn bản",
+      "Biểu diễn cấu trúc cây phân cấp như hệ thống thư mục/tập tin (Folder chứa File hoặc Folder con) hoặc cây UI Component để client xử lý đồng nhất cả nút lá (Leaf) lẫn nhóm lồng nhau (Composite) qua một interface chung",
+      "Hoán đổi thuật toán tính phí giao hàng theo khu vực lúc runtime",
+      "Đảm bảo toàn ứng dụng chỉ có duy nhất một kết nối tới Redis"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "explanation": "Composite Pattern gom cả đối tượng đơn lẻ (Leaf như File, Button) và đối tượng chứa nhiều con (Composite như Folder, Panel) dưới cùng một Component interface chung (ví dụ getSize(), render()). Nhờ đó client duyệt đệ quy toàn bộ cây mà không cần viết hàng loạt câu lệnh kiểm tra if (node instanceof Folder).",
+    "trapNote": "Đánh đổi kinh điển của Composite là tính an toàn kiểu vs tính đồng nhất: nếu đặt add()/remove() lên interface gốc thì Leaf phải xử lý (hoặc ném UnsupportedOperationException), còn nếu chỉ đặt ở Composite thì client phải ép kiểu khi dựng cây."
+  },
+  {
+    "id": "q-dp-05",
+    "trackId": "design-patterns",
+    "level": "intermediate",
+    "question": "Ba loại Proxy phổ biến nhất trong Proxy Pattern gồm những loại nào và vai trò tương ứng của chúng là gì?",
+    "options": [
+      "Static Proxy, Abstract Proxy và Factory Proxy dùng để sinh constructor",
+      "Virtual Proxy (trì hoãn khởi tạo/lazy loading đối tượng nặng), Protection Proxy (kiểm tra quyền truy cập trước khi ủy quyền cho RealSubject), và Remote Proxy (đại diện cục bộ che giấu giao tiếp mạng tới dịch vụ từ xa)",
+      "Observer Proxy, Command Proxy và Iterator Proxy chuyên xử lý mảng dữ liệu",
+      "HTTP Proxy, DNS Proxy và NAT Proxy chỉ tồn tại ở tầng hạ tầng mạng"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "explanation": "Proxy cung cấp đối tượng đại diện có cùng interface Subject để kiểm soát quyền truy cập hoặc vòng đời của RealSubject. Ba biến thể kinh điển gồm: Virtual Proxy (ảnh HD lazy load, Hibernate FetchType.LAZY), Protection Proxy (kiểm tra role/điều kiện như Spring @PreAuthorize hoặc kiểm tra tồn kho trước khi vào Warehouse), và Remote Proxy (RMI/gRPC stub làm đại diện cục bộ cho server ở máy khác).",
+    "trapNote": "Phân biệt nhanh với Decorator: cả hai cùng bọc đối tượng có cùng interface, nhưng Proxy tự quản lý quyền truy cập/vòng đời của RealSubject (thường che giấu luôn việc tạo RealSubject), còn Decorator do client chủ động xếp chồng nhiều lớp để cộng thêm hành vi."
+  },
+  {
+    "id": "q-dp-06",
+    "trackId": "design-patterns",
+    "level": "intermediate",
+    "question": "Đoạn code Java I/O kinh điển dưới đây minh họa ưu điểm cốt lõi nào của Decorator Pattern?",
+    "code": "InputStream stream = new BufferedInputStream(\n    new GZIPInputStream(\n        new FileInputStream(\"report.gz\")\n    )\n);",
+    "options": [
+      "Cho phép xếp chồng động nhiều lớp hành vi bổ sung lúc runtime mà vẫn giữ nguyên interface InputStream, tránh bùng nổ tổ hợp lớp con (subclass explosion) khi dùng kế thừa",
+      "Ép buộc mọi luồng dữ liệu phải tuân theo máy trạng thái hữu hạn cố định",
+      "Tự động gom toàn bộ kết nối file thành một Singleton dùng chung",
+      "Thay đổi hoàn toàn interface InputStream thành interface Reader không tương thích"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Nếu dùng kế thừa tĩnh cho từng tổ hợp tính năng (BufferedFileInputStream, GzipFileInputStream, BufferedGzipEncryptedFileInputStream...), số lượng class sẽ bùng nổ theo lũy thừa. Decorator Pattern dùng Composition bọc tuần tự từng wrapper cùng triển khai Component interface, giúp phối hợp linh hoạt mọi tổ hợp tính năng lúc runtime mà tuân thủ OCP.",
+    "trapNote": "Nhược điểm của Decorator là tạo ra nhiều đối tượng bọc nhỏ lồng nhau khiến stack trace dài và việc gỡ bỏ một lớp ở giữa chuỗi bọc trở nên phức tạp."
+  },
+  {
+    "id": "q-dp-07",
+    "trackId": "design-patterns",
+    "level": "intermediate",
+    "question": "So sánh Template Method Pattern và Strategy Pattern trong thiết kế thuật toán linh hoạt:",
+    "options": [
+      "Strategy bắt buộc lớp Context phải kế thừa lớp thuật toán cụ thể",
+      "Template Method cho phép hoán đổi thuật toán lúc runtime dễ hơn Strategy vì dùng kế thừa",
+      "Template Method dùng Kế thừa để cố định bộ khung thuật toán trong lớp cha và nhường các bước biến đổi cho lớp con override; Strategy dùng Composition đóng gói toàn bộ thuật toán rời rạc sau interface để thay đổi linh hoạt lúc runtime",
+      "Template Method chỉ dùng trong lập trình hàm, còn Strategy chỉ dùng trong OOP cổ điển"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "explanation": "Template Method (Behavioral, class-level) định nghĩa phương thức khung (thường là final) ở lớp trừu tượng cha — ví dụ JdbcTemplate hoặc AbstractDataExporter.export() gồm read -> transform -> write — rồi để subclass override từng bước con (Hollywood Principle). Strategy (Behavioral, object-level) tách hẳn cả thuật toán thành họ các lớp triển khai interface chung (ví dụ PricingStrategy, CompressionStrategy) và bơm vào Context qua Composition để đổi nóng lúc runtime.",
+    "trapNote": "Nguyên tắc Favor Composition over Inheritance khiến Strategy thường được ưu tiên hơn trong Spring/Java hiện đại (có thể thay ngay bằng Lambda/FunctionalInterface khi thuật toán chỉ có 1 phương thức)."
+  },
+  {
+    "id": "q-dp-08",
+    "trackId": "design-patterns",
+    "level": "advanced",
+    "question": "Sơ đồ UML của State Pattern và Strategy Pattern gần như giống hệt nhau. Đâu là tiêu chí bản chất nhất để phân biệt hai mẫu này trong phỏng vấn?",
+    "options": [
+      "State Pattern chỉ cho phép tối đa 2 trạng thái còn Strategy không giới hạn",
+      "State Pattern không cần interface chung còn Strategy Pattern bắt buộc phải có",
+      "Strategy Pattern thay đổi trạng thái nội bộ của đối tượng nhiều hơn State Pattern",
+      "Trong State Pattern, các ConcreteState hiểu về máy trạng thái và tự chủ động kích hoạt chuyển tiếp sang trạng thái kế tiếp trên Context theo ngữ cảnh nội tại; còn trong Strategy Pattern, các thuật toán hoàn toàn độc lập với nhau và được client lựa chọn từ bên ngoài"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Cả hai đều có Context giữ tham chiếu tới một interface và ủy quyền xử lý. Tuy nhiên, Strategy giải quyết câu hỏi 'chọn cách làm nào' (ví dụ QuickSort vs MergeSort, VNPay vs Stripe) — các chiến lược không hề biết sự tồn tại của nhau và không tự chuyển đổi sang nhau. Ngược lại, State mô hình hóa vòng đời FSM (ví dụ VendingMachine: Idle -> HasOneDollar -> OutOfStock, hoặc Order: NEW -> PAID -> SHIPPED), nơi mỗi trạng thái biết quy tắc chuyển tiếp hợp lệ sang trạng thái tiếp theo.",
+    "trapNote": "Đừng lạm dụng State Pattern cho một boolean đơn giản chỉ có 2 trạng thái ít đổi — nó sẽ làm tăng số class không cần thiết so với một hàm kiểm tra ngắn gọn."
+  },
+  {
+    "id": "q-dp-09",
+    "trackId": "design-patterns",
+    "level": "advanced",
+    "question": "Xét mẫu Command và mẫu Observer trong ứng dụng chạy dài hạn. Những nhận định nào sau đây ĐÚNG? (Chọn tất cả đáp án đúng)",
+    "code": "interface Command {\n    void execute();\n    void undo();\n}\n\ninterface EventSubject {\n    void subscribe(Observer o);\n    void unsubscribe(Observer o);\n}",
+    "options": [
+      "Mẫu Command bắt buộc lớp Invoker phải biết chi tiết cài đặt bên trong của Receiver để gọi trực tiếp",
+      "Observer dễ gây rò rỉ bộ nhớ (Lapsed Listener Problem) nếu Observer đăng ký vào Subject sống lâu nhưng quên gọi unsubscribe khi không còn sử dụng",
+      "Trong Java, Garbage Collector luôn tự động thu hồi Observer đã hết màn hình ngay cả khi Subject vẫn giữ strong reference tới nó",
+      "Command đóng gói yêu cầu thành đối tượng độc lập giúp xây dựng lịch sử Undo/Redo bằng Stack, hàng đợi tác vụ (job queue) và ghi nhật ký thao tác"
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Command tách rời Invoker khỏi Receiver bằng cách biến lời gọi thành đối tượng Command chứa tham số và logic đảo ngược undo(), cực kỳ phù hợp cho Undo/Redo, macro và hàng đợi lệnh. Với Observer, nếu Subject tồn tại suốt vòng đời app (như EventBus hoặc Singleton cache) và giữ danh sách strong reference tới các Observer ngắn hạn nhưng quên gọi unsubscribe(), các Observer đó không bao giờ được GC thu hồi (Lapsed Listener Memory Leak).",
+    "trapNote": "Để phòng Lapsed Listener trong Observer, luôn gọi unsubscribe() trong lifecycle cleanup (destroy/unmount) hoặc cân nhắc WeakReference khi ngữ cảnh cho phép."
+  },
+  {
+    "id": "q-dp-10",
+    "trackId": "design-patterns",
+    "level": "advanced",
+    "question": "Đoạn lời gọi dây chuyền kiểu train-wreck order.getCustomer().getWallet().deduct(amount) vi phạm nguyên tắc nào và gắn liền với Code Smell nào?",
+    "options": [
+      "Tuân thủ hoàn hảo Dependency Inversion Principle vì truy cập sâu vào mọi thành phần",
+      "Là biểu hiện của Dead Code Smell vì dòng lệnh không bao giờ được thực thi",
+      "Vi phạm Singleton Principle vì gọi nhiều hơn hai phương thức trên một dòng",
+      "Vi phạm Law of Demeter (Principle of Least Knowledge) và thể hiện dấu hiệu Feature Envy / Message Chains; nên áp dụng 'Tell, Don't Ask' bằng cách ủy quyền qua phương thức nghiệp vụ cấp gần như order.chargeCustomer(amount)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Law of Demeter khuyên một đối tượng chỉ nên nói chuyện với 'bạn thân trực tiếp' (tham số truyền vào, field trực tiếp, đối tượng tự tạo) chứ không móc sâu qua nhiều tầng đối tượng lạ (Message Chains). Chuỗi order.getCustomer().getWallet().deduct() làm caller phụ thuộc chặt vào cấu trúc nội bộ của cả Order, Customer lẫn Wallet (dễ gây Shotgun Surgery khi cấu trúc Wallet đổi) và bộc lộ Feature Envy khi logic xử lý nằm lệch sang class khác.",
+    "trapNote": "Phân biệt ngoại lệ hợp lệ: Fluent Builder (builder.name(...).age(...).build()) và Java Stream pipeline (list.stream().filter(...).map(...)) KHÔNG vi phạm Law of Demeter vì mỗi bước trả về cùng một kiểu trừu tượng chứ không đào sâu vào cấu trúc nội bộ của nhiều domain object khác nhau."
+  },
+  {
+    "id": "q-arch-01",
+    "trackId": "software-arch",
+    "level": "basic",
+    "question": "Trong mô hình Kruchten 4+1 Views, vai trò của Process View và Development View được phân biệt như thế nào?",
+    "options": [
+      "Process View mô tả hành vi động lúc runtime (concurrency, đồng bộ hóa, hiệu năng, NFRs qua Sequence/Activity Diagram); còn Development View mô tả tổ chức mã nguồn, thư viện và quản trị dự án/nhân sự (Component/Package Diagram)",
+      "+1 Scenarios là bước viết test đơn vị cho từng hàm private sau khi bàn giao sản phẩm",
+      "Logical View thay thế hoàn toàn Physical View nên chỉ cần 2 view cho mọi hệ thống phân tán",
+      "Process View mô tả quy trình làm việc Scrum/Kanban của đội ngũ lập trình, còn Development View mô tả tiến trình CPU và luồng đa nhiệm"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Kruchten 4+1 gồm: Logical View (chức năng & mô hình miền cho end-user/analyst), Process View (tính đồng thời, luồng thực thi, hiệu năng, khả năng mở rộng cho system integrator), Development View (cấu trúc module, thư viện, chia việc nhóm cho developer & project manager), Physical View (ánh xạ phần mềm lên phần cứng/mạng cho DevOps), và +1 Scenarios (use cases kiểm chứng chéo toàn bộ 4 view).",
+    "trapNote": "Bẫy kinh điển nhất của Kruchten 4+1: rất nhiều người nghe chữ 'Process' liền đoán là quy trình quản lý dự án — thực tế quản lý dự án và chia team nằm ở Development View, còn Process View là tiến trình/concurrency lúc chạy!"
+  },
+  {
+    "id": "q-arch-02",
+    "trackId": "software-arch",
+    "level": "basic",
+    "question": "So sánh UML Component Diagram và UML Deployment Diagram, phát biểu nào sau đây chính xác?",
+    "options": [
+      "Trong Component Diagram, ký hiệu hình tròn (Ball) là Provided Interface và hình bán nguyệt (Socket) là Required Interface; còn trong Deployment Diagram, Node là hạ tầng triển khai chứa Artifact vật lý (.jar, .exe) hiện thực hóa Component qua quan hệ manifest, vẽ được ở mức Specification-level hoặc Instance-level",
+      "Deployment Diagram chỉ vẽ được ở mức Instance-level gắn với địa chỉ IP cụ thể, không có mức Specification-level",
+      "Component và Artifact là hai từ đồng nghĩa tuyệt đối nên không bao giờ xuất hiện đồng thời trong tài liệu kiến trúc",
+      "Trong Component Diagram, Ball là giao diện đòi hỏi (Required) còn Socket là giao diện cung cấp (Provided)"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Component Diagram mô tả các khối logic cấp cao (không vẽ chi tiết thuộc tính/phương thức như Class Diagram), nối với nhau bằng khớp Ball (Provided Interface) vào Socket (Required Interface) tạo Assembly Relationship và phải liệt kê cả thư viện third-party. Deployment Diagram mô tả hạ tầng vật lý gồm các hộp 3D Node (Device/OS/Execution Environment) chứa file build vật lý gọi là Artifact (.jar, .war, config) có quan hệ manifest với Component; gồm mức Specification-level (loại nền tảng chung) và Instance-level (máy chủ dev/staging/prod cụ thể).",
+    "trapNote": "Nhớ nhanh mẹo hình ảnh: Ball (tròn) là dịch vụ mình ĐƯA RA (Provided), Socket (ổ cắm bán nguyệt) là thứ mình CẦN CẮM VÀO để dùng (Required)."
+  },
+  {
+    "id": "q-arch-03",
+    "trackId": "software-arch",
+    "level": "basic",
+    "question": "So sánh phong cách kiến trúc Layered Architecture và Pipes and Filters, trường hợp nào sau đây KHÔNG phù hợp với Pipes and Filters?",
+    "options": [
+      "Hệ thống xử lý tín hiệu âm thanh/video theo từng bộ lọc nối tiếp một chiều",
+      "Ứng dụng web tương tác thời gian thực nơi người dùng liên tục cập nhật và truy vấn trạng thái chia sẻ phức tạp qua lại giữa nhiều màn hình",
+      "Trình biên dịch ngôn ngữ lập trình (Lexer -> Parser -> Semantic Analyzer -> Code Generator)",
+      "Hệ thống xử lý luồng dữ liệu ETL hoặc chuỗi lệnh Unix shell (cat | grep | sort | uniq)"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "explanation": "Pipes and Filters xử lý dòng dữ liệu một chiều qua các Filter độc lập (black-box) không chia sẻ trạng thái chung, rất mạnh cho streaming, ETL, compiler và dễ chạy song song từng giai đoạn. Tuy nhiên nó kém phù hợp cho ứng dụng tương tác đòi hỏi shared mutable state và điều khiển hai chiều phức tạp — những bài toán mà Layered Architecture (Presentation -> Business -> Persistence) xử lý tự nhiên hơn.",
+    "trapNote": "Đánh đổi của Layered Architecture là 'architecture sinkhole': nếu một request chỉ đi xuyên qua nhiều tầng trung gian mà không xử lý thêm gì sẽ phát sinh độ trễ và mã boilerplate dư thừa."
+  },
+  {
+    "id": "q-arch-04",
+    "trackId": "software-arch",
+    "level": "intermediate",
+    "question": "Điểm khác biệt cốt lõi giữa kiến trúc Repository / Blackboard và Event-Based (Implicit Invocation) / Publish-Subscribe là gì?",
+    "options": [
+      "Publish-Subscribe yêu cầu mọi thành phần đọc ghi trực tiếp vào cùng một bảng database duy nhất mà không có broker",
+      "Repository/Blackboard xoay quanh kho dữ liệu trung tâm dùng chung (trong Blackboard, thay đổi trên kho dữ liệu chủ động kích hoạt các Knowledge Source xử lý cơ hội); còn Event-Based/Pub-Sub tách biệt hoàn toàn bên phát (Publisher) và bên nhận (Subscriber) qua Event Bus mà không cần biết danh tính của nhau",
+      "Blackboard chỉ dùng cho giao diện người dùng, không dùng cho bài toán phân tích dữ liệu phức hợp",
+      "Event-Based giúp dễ debug luồng nghiệp vụ tuần tự hơn nhiều so với lời gọi hàm đồng bộ trực tiếp"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "explanation": "Trong Repository, các thành phần độc lập tương tác gián tiếp thông qua một kho dữ liệu trung tâm (ví dụ database tập trung); biến thể Blackboard nâng cao hơn khi chính trạng thái dữ liệu trên bảng đen dẫn dắt luồng điều khiển gọi các Knowledge Source chuyên biệt (ứng dụng trong nhận dạng giọng nói, AI). Trong Event-Based / Pub-Sub, Publisher chỉ phát sự kiện lên Event Bus/Broker mà không biết có bao nhiêu Subscriber lắng nghe, mang lại độ tách ghép cực cao và dễ mở rộng thêm consumer mới.",
+    "trapNote": "Đánh đổi lớn nhất của Event-Based/Pub-Sub là mất kiểm soát trực tiếp thứ tự thực thi và khó truy vết/debug (phải đầu tư Distributed Tracing, Correlation ID và xử lý idempotency)."
+  },
+  {
+    "id": "q-arch-05",
+    "trackId": "software-arch",
+    "level": "intermediate",
+    "question": "Trong kiến trúc Process Control (ví dụ hệ thống giữ nhiệt độ, xe tự lái hoặc autoscaling tự thích nghi MAPE-K), Feedback Loop khác với Feedforward Control ở điểm nào?",
+    "options": [
+      "Feedback (vòng kín) đo đầu ra thực tế để phát hiện sai lệch sau khi nhiễu đã tác động rồi mới điều chỉnh; Feedforward (vòng hở) đo trực tiếp yếu tố nhiễu đầu vào để bù trừ chủ động TRƯỚC khi đầu ra bị lệch",
+      "Feedback và Feedforward loại trừ nhau tuyệt đối nên không bao giờ kết hợp trong cùng một hệ thống",
+      "Feedforward không bao giờ cần mô hình dự đoán nhiễu nên luôn chính xác tuyệt đối 100%",
+      "Feedback phản ứng trước khi nhiễu xảy ra, còn Feedforward luôn chờ hệ thống gặp sự cố mới phản hồi"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Feedback Control (closed-loop) liên tục đo output so với giá trị mục tiêu (setpoint) và điều chỉnh actuator dựa trên sai số — điểm mạnh là xử lý được cả những nhiễu không lường trước, nhưng luôn có độ trễ phản ứng. Feedforward Control (open-loop) đo biến nhiễu đầu vào (ví dụ dự báo lưu lượng đột biến sắp vào khung giờ Flash Sale) để chủ động tăng tài nguyên trước khi độ trễ kịp tăng, nhưng lại bất lực trước nhiễu chưa được mô hình hóa. Thực tế công nghiệp thường kết hợp cả hai.",
+    "trapNote": "Trong vận hành Cloud hiện đại: Kubernetes HPA mở rộng pod theo CPU hiện tại là Feedback Control, còn Scheduled Scaling tăng pod trước giờ mở bán Flash Sale là Feedforward Control."
+  },
+  {
+    "id": "q-arch-06",
+    "trackId": "software-arch",
+    "level": "intermediate",
+    "question": "Trong phương pháp thẩm định kiến trúc ATAM, Utility Tree được cấu trúc và ưu tiên theo hai chiều (H/M/L, H/M/L) như thế nào?",
+    "options": [
+      "Cây phân cấp danh sách chức năng CRUD theo thứ tự bảng chữ cái và ưu tiên đánh giá các kịch bản (L, L) trước vì dễ làm nhất",
+      "Utility -> Quality Attributes -> Refinements -> các kịch bản ASRs ở nút lá; mỗi nút lá chấm theo cặp (Mức độ quan trọng với Business, Mức độ khó về mặt Kiến trúc) và ưu tiên phân tích sâu các kịch bản đạt (H, H)",
+      "Mỗi nút lá chấm theo (Số dòng code, Số lượng lập trình viên) để tính ngân sách dự án",
+      "Utility Tree thay thế hoàn toàn bước lấy ý kiến stakeholder nên không cần brainstorm kịch bản ở bước sau"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "explanation": "ATAM Utility Tree phân rã từ gốc Utility xuống các Quality Attributes (Performance, Availability, Modifiability, Security...), tiếp đến các nhánh chi tiết (Refinements) và cuối cùng là các Quality Attribute Scenarios cụ thể (ASRs). Mỗi kịch bản được gán cặp độ ưu tiên (Business Importance, Architectural Difficulty) với thang High/Medium/Low. Những kịch bản (H, H) là trọng tâm sống còn cần đào sâu phân tích rủi ro đầu tiên.",
+    "trapNote": "Một tín hiệu cảnh báo lớn trong ATAM: nếu ở bước 7 (Brainstormed Scenarios cùng stakeholder) xuất hiện nhiều kịch bản quan trọng hoàn toàn vắng mặt trong Utility Tree (bước 5), nghĩa là kiến trúc sư đang lệch pha với mục tiêu kinh doanh!"
+  },
+  {
+    "id": "q-arch-07",
+    "trackId": "software-arch",
+    "level": "intermediate",
+    "question": "Trong phân tích ATAM, sự khác biệt giữa Sensitivity Point và Trade-off Point là gì?",
+    "options": [
+      "Sensitivity Point là quyết định kiến trúc ảnh hưởng mạnh lên ĐÚNG MỘT thuộc tính chất lượng; Trade-off Point là quyết định đồng thời là Sensitivity Point của TỪ HAI thuộc tính chất lượng trở lên biến thiên theo chiều ngược nhau",
+      "Sensitivity Point là lỗi bảo mật nhạy cảm trong code, còn Trade-off Point là bảng báo giá phần cứng",
+      "Mọi Sensitivity Point trong hệ thống đều tự động là Trade-off Point",
+      "Trade-off Point chỉ ảnh hưởng đến đúng một thuộc tính chất lượng duy nhất nhưng ở mức độ nhẹ"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Sensitivity Point định vị tham số hoặc quyết định thiết kế có tác động rất lớn tới một thuộc tính chất lượng cụ thể (ví dụ tăng số bước kiểm tra dữ liệu ảnh hưởng trực tiếp độ trễ). Trade-off Point là giao điểm xung đột khi một quyết định kéo thuộc tính này lên nhưng đẩy thuộc tính khác xuống — ví dụ bật đồng bộ ghi sang 3 replica giúp tăng Availability và Durability nhưng làm tăng Write Latency.",
+    "trapNote": "Trong phỏng vấn System Design senior, việc chỉ rõ đâu là Trade-off Point của thiết kế bạn vừa đề xuất (thay vì nói giải pháp của mình không có nhược điểm) là điểm cộng cực lớn."
+  },
+  {
+    "id": "q-arch-08",
+    "trackId": "software-arch",
+    "level": "advanced",
+    "question": "Trong kết quả thẩm định ATAM, khái niệm Risk và Non-Risk được hiểu chính xác như thế nào?",
+    "options": [
+      "Risk chỉ bao gồm rủi ro nhân sự nghỉ việc, không liên quan đến quyết định kỹ thuật",
+      "Risk là quyết định kiến trúc tiềm ẩn nguy cơ gây hại cho thuộc tính chất lượng/mục tiêu kinh doanh (được gom thành Risk Themes); còn Non-Risk là quyết định hợp lý ĐƯỢC BẢO CHỨNG BỞI CÁC GIẢ ĐỊNH TƯỜNG MINH — nếu giả định đó sai hoặc thay đổi, Non-Risk sẽ lập tức biến thành Risk",
+      "ATAM yêu cầu loại bỏ 100% mọi Risk trước khi được phép viết dòng code đầu tiên",
+      "Non-Risk nghĩa là quyết định kiến trúc an toàn vĩnh viễn và không bao giờ cần xem lại dù tải hệ thống tăng gấp 100 lần"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "explanation": "ATAM phân loại rõ: Risk là quyết định (hoặc sự thiếu vắng quyết định) có khả năng dẫn tới hậu quả bất lợi cho quality attributes và sau đó được tổng hợp thành Risk Themes nối thẳng tới Business Drivers. Non-Risk là một quyết định tốt đi kèm điều kiện giả định rõ ràng (ví dụ: dùng kiến trúc single-region DB là Non-Risk với giả định toàn bộ người dùng ở Việt Nam và RTO cho phép 30 phút). Nếu sản phẩm mở rộng ra toàn cầu, giả định bị phá vỡ và Non-Risk đó trở thành Risk thực thụ.",
+    "trapNote": "Lý do ATAM luôn ghi chép lại Non-Risks thay vì vứt bỏ là để đội ngũ biết chính xác những giả định nền tảng nào cần được theo dõi lại khi nghiệp vụ tiến hóa."
+  },
+  {
+    "id": "q-arch-09",
+    "trackId": "software-arch",
+    "level": "advanced",
+    "question": "Theo Conway's Law và kỹ thuật Inverse Conway Maneuver, điều gì xảy ra khi một công ty chia tổ chức cứng theo 3 phòng ban tách biệt (Team Frontend, Team Backend, Team DBA) nhưng lại kỳ vọng xây dựng kiến trúc Microservices tự chủ?",
+    "options": [
+      "Conway's Law chỉ đúng cho phần mềm nhúng, không ảnh hưởng tới hệ thống web hiện đại",
+      "Giải pháp chuẩn của Inverse Conway Maneuver là cấm hoàn toàn các kỹ sư trao đổi với nhau",
+      "Hệ thống sẽ tự động phân rã thành các microservice độc lập hoàn toàn mà không cần thay đổi cơ cấu nhóm",
+      "Kiến trúc phần mềm sẽ có xu hướng phản chiếu cấu trúc giao tiếp của tổ chức — dễ biến thành monolith phân tầng cứng nhắc (3-tier) với các điểm nghẽn bàn giao; để đạt Microservices đúng nghĩa cần áp dụng Inverse Conway Maneuver bằng cách tổ chức lại thành các đội đa chức năng (cross-functional) bám theo từng Bounded Context"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Melvin Conway chỉ ra rằng tổ chức thiết kế hệ thống sẽ tạo ra kiến trúc sao chép chính cấu trúc giao tiếp nội bộ của tổ chức đó. Nếu Frontend, Backend và DBA nằm ở 3 silo tách biệt, mỗi thay đổi nhỏ đều đòi hỏi ticket bàn giao qua 3 nhóm, dẫn đến cơ sở dữ liệu dùng chung và kiến trúc phân tầng chặt. Inverse Conway Maneuver chủ động cơ cấu đội ngũ thành các stream-aligned team tự chủ (có đủ Backend, Frontend, QA, DB/DevOps) sở hữu trọn vẹn một Bounded Context để kiến trúc mong muốn hình thành tự nhiên.",
+    "trapNote": "Đây là câu hỏi cực kỳ phổ biến ở vòng Architecture / Tech Lead: đừng chỉ thiết kế sơ đồ hộp và mũi tên, hãy xem cấu trúc đội ngũ có đủ khả năng vận hành kiến trúc đó không."
+  },
+  {
+    "id": "q-arch-10",
+    "trackId": "software-arch",
+    "level": "advanced",
+    "question": "Về Software Product Lines (SPL) và Product Families, những khẳng định nào sau đây là ĐÚNG? (Chọn tất cả đáp án đúng)",
+    "options": [
+      "SPL luôn có chi phí ban đầu thấp hơn cách sao chép mã nguồn (copy-paste) ngay từ sản phẩm đầu tiên",
+      "SPL đạt tái sử dụng ở cấp độ kiến trúc nhờ xây dựng Reference Architecture (Core Assets) chung cùng các điểm biến thiên (Variation Points) tường minh cho cả họ sản phẩm liên quan",
+      "Điểm khác biệt với việc tái sử dụng thư viện rời rạc là SPL hoạch định chủ động tính chung (Commonality) và tính biến dị (Variability) ngay từ kiến trúc",
+      "Chi phí đầu tư ban đầu cho Core Assets cao hơn nhưng khi số lượng sản phẩm vượt điểm hòa vốn sẽ giúp rút ngắn mạnh time-to-market, đồng nhất chất lượng và giảm chi phí bảo trì dài hạn"
+    ],
+    "correctIndices": [
+      1,
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Software Product Lines (ví dụ các biến thể hệ điều hành xe hơi, hệ thống POS bán lẻ đa thị trường, hay nền tảng SaaS multi-edition) đầu tư xây dựng bộ tài sản lõi (Reference Architecture, shared components, test assets) kết hợp Variation Points cấu hình rõ ràng. Chi phí khởi điểm cao hơn làm 1 sản phẩm đơn lẻ hay copy-paste, nhưng vượt ngưỡng hòa vốn (thường từ sản phẩm thứ 2-3 trở đi) thì năng suất phát hành và khả năng vá lỗi đồng loạt vượt trội hoàn toàn.",
+    "trapNote": "Tránh bẫy 'clone-and-own' (copy repo cho từng khách hàng lớn): ban đầu có vẻ nhanh nhưng sau 5 khách hàng, một lỗ hổng bảo mật phải vá lặp lại ở 5 nhánh code đã phân kỳ."
+  },
+  {
+    "id": "q-soa-01",
+    "trackId": "soa-rest",
+    "level": "basic",
+    "question": "So sánh tiến hóa giữa Static Web, Dynamic Web, Web Application và Web Service, mô tả nào sau đây chính xác nhất?",
+    "options": [
+      "Web Service bắt buộc phải trả về trang HTML hoàn chỉnh để trình duyệt hiển thị trực tiếp cho con người",
+      "Dynamic Web và Web Service hoàn toàn giống nhau vì cả hai đều dùng giao thức HTTP",
+      "Static Web chạy trên kiến trúc 4 tầng có kết nối cơ sở dữ liệu quan hệ ở mỗi request",
+      "Static Web phục vụ HTML cố định (3 tầng); Dynamic Web sinh HTML động theo dữ liệu DB từ server (4 tầng); Web App bổ sung tương tác giàu trải nghiệm phía client (JS/DOM/AJAX); còn Web Service cung cấp giao diện lập trình máy-tới-máy (machine-to-machine) trao đổi dữ liệu có cấu trúc qua giao thức chuẩn mà không kèm UI cho người dùng"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Web tiến hóa qua các cấp độ rõ rệt: Static Web trả file HTML tĩnh trực tiếp từ Web Server; Dynamic Web thêm tầng Application Server + Database để ghép HTML động cho từng user; Web App tận dụng JavaScript/DOM/AJAX cho trải nghiệm tương tác không cần tải lại cả trang; còn Web Service hướng tới tích hợp giữa các ứng dụng/hệ thống khác nhau (machine-to-machine) qua dữ liệu có cấu trúc (JSON/XML) độc lập giao diện hiển thị.",
+    "trapNote": "Điểm mấu chốt phân biệt Web App với Web Service là đối tượng tiêu thụ: Web App phục vụ con người qua UI trình duyệt, còn Web Service phục vụ phần mềm khác qua hợp đồng API."
+  },
+  {
+    "id": "q-soa-02",
+    "trackId": "soa-rest",
+    "level": "basic",
+    "question": "Khi so sánh định dạng trao đổi dữ liệu JSON và XML trong tích hợp hệ thống, phát biểu nào sau đây đúng?",
+    "options": [
+      "XML chỉ dùng để vẽ giao diện web, hoàn toàn không dùng được để truyền dữ liệu giữa các dịch vụ",
+      "JSON gọn nhẹ, phân tích nhanh, tương thích tự nhiên với JavaScript và REST API; còn XML dài dòng hơn nhưng hỗ trợ mạnh Namespace, Attributes, kiểm định lược đồ nghiêm ngặt bằng XSD và biến đổi tài liệu bằng XSLT/XPath trong hệ thống doanh nghiệp B2B",
+      "XML luôn có kích thước gói tin nhỏ hơn JSON vì dùng thẻ đóng mở tự định nghĩa",
+      "JSON hỗ trợ trực tiếp XML Namespace và XSLT mà không cần thư viện ngoài"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "explanation": "JSON tối ưu cho Web/Mobile và Microservices nhờ cú pháp key-value/array ngắn gọn, tốn ít băng thông và parse cực nhanh. XML dù nặng hơn do cặp thẻ mở/đóng nhưng vượt trội khi cần hợp đồng tài liệu doanh nghiệp chặt chẽ (ngân hàng, bảo hiểm, hóa đơn điện tử) nhờ hệ sinh thái trưởng thành gồm XSD schema validation, XML Namespace tránh đụng tên, XML Signature và XPath/XSLT.",
+    "trapNote": "Trong phỏng vấn đừng nói 'XML đã chết hoàn toàn' — hãy nêu rõ bối cảnh dùng JSON cho REST/Microservices hiện đại và XML cho hệ thống tài chính/chính phủ/SOAP cần XSD và chữ ký số XML."
+  },
+  {
+    "id": "q-soa-03",
+    "trackId": "soa-rest",
+    "level": "basic",
+    "question": "Xét cấu trúc bản tin HTTP và ngữ nghĩa các phương thức GET, POST, PUT trong REST API, phát biểu nào sau đây là chính xác?",
+    "code": "POST /api/v1/orders HTTP/1.1\nHost: api.shop.vn\nContent-Type: application/json\n\n{\"sku\": \"KB-01\", \"qty\": 1}",
+    "options": [
+      "POST là phương thức Idempotent vì gửi lặp lại 5 lần luôn tạo đúng 1 đơn hàng duy nhất",
+      "PUT là phương thức Safe vì không bao giờ thay đổi dữ liệu trên máy chủ",
+      "Bản tin HTTP Request không bao giờ có phần Header mà chỉ gồm URL và Body",
+      "GET vừa Safe vừa Idempotent; PUT không Safe nhưng Idempotent (thay thế toàn bộ tài nguyên tại URI xác định); POST vừa không Safe vừa không Idempotent và khi tạo mới thành công chuẩn mực trả về 201 Created kèm header Location"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Một HTTP Request gồm Request Line (Method, URI, Version), Headers, dòng trống phân tách và optional Body; Response gồm Status Line, Headers, dòng trống và Body. Về ngữ nghĩa: Safe nghĩa là không làm thay đổi trạng thái server (GET, HEAD); Idempotent nghĩa là gọi 1 lần hay N lần liên tiếp đều đưa server về cùng trạng thái kết quả (GET, PUT, DELETE). POST không đảm bảo cả hai (gửi lặp dễ tạo trùng đơn hàng nếu không có Idempotency-Key) và nên trả 201 Created + Location trỏ tới tài nguyên vừa tạo.",
+    "trapNote": "Cực hay nhầm Safe với Idempotent: DELETE và PUT làm thay đổi trạng thái server nên KHÔNG Safe, nhưng gọi lặp lại nhiều lần cho ra cùng trạng thái cuối trên server nên VẪN Idempotent."
+  },
+  {
+    "id": "q-soa-04",
+    "trackId": "soa-rest",
+    "level": "intermediate",
+    "question": "Trong cơ chế gọi thủ tục từ xa RPC (Remote Procedure Call), vai trò của IDL, Client/Server Stub và Marshalling là gì?",
+    "options": [
+      "RPC không cần bất kỳ bước tuần tự hóa dữ liệu nào vì hai máy tính khác mạng chia sẻ trực tiếp cùng một vùng RAM",
+      "Marshalling là cơ chế mã hóa mật khẩu người dùng bằng thuật toán bcrypt trước khi lưu database",
+      "Client Stub chạy trên máy chủ từ xa, còn Server Stub chạy trực tiếp trong trình duyệt web",
+      "IDL định nghĩa chữ ký hàm trung lập ngôn ngữ để công cụ sinh tự động Client Stub (proxy) và Server Stub (skeleton); Marshalling đóng gói tham số cùng ngữ cảnh lời gọi sang định dạng trung gian truyền qua mạng (xử lý khác biệt kiểu dữ liệu/endianness), còn Binding định vị địa chỉ dịch vụ đích"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "RPC che giấu độ phức tạp mạng để lập trình viên gọi hàm từ xa gần như gọi hàm cục bộ. Từ file IDL (như Protobuf trong gRPC ngày nay), trình biên dịch sinh Client Stub và Server Stub. Khi gọi hàm, Client Stub thực hiện Marshalling (serialize tham số sang chuẩn truyền tin), gửi qua mạng theo địa chỉ tìm được qua Static/Dynamic Binding; bên nhận Server Stub giải gói (Unmarshalling) và gọi hàm thật.",
+    "trapNote": "Dù RPC hướng tới sự trong suốt (location transparency), gọi mạng không bao giờ giống gọi cục bộ hoàn toàn vì luôn có độ trễ, mất gói và partial failure — cần timeout, retry và circuit breaker."
+  },
+  {
+    "id": "q-soa-05",
+    "trackId": "soa-rest",
+    "level": "intermediate",
+    "question": "Đánh giá ưu điểm và nhược điểm chính của CORBA (Common Object Request Broker Architecture) so với các kiến trúc hiện đại:",
+    "options": [
+      "Ưu điểm: hỗ trợ mô hình đối tượng phân tán độc lập ngôn ngữ và hệ điều hành nhờ ORB và CORBA IDL; Nhược điểm: đặc tả cồng kềnh phức tạp, khó vượt tường lửa (IIOP), và dễ sập hiệu năng nếu lạm dụng location transparency gọi nhiều getter/setter vụn qua mạng",
+      "Ưu điểm: nhẹ hơn REST/JSON rất nhiều và chỉ cần trình duyệt web để gọi trực tiếp không cần ORB",
+      "CORBA chỉ chạy được duy nhất giữa các ứng dụng Java trên cùng một JVM giống Java RMI",
+      "CORBA loại bỏ hoàn toàn độ trễ mạng giữa các máy chủ phân tán"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "CORBA (chuẩn của OMG) mở rộng RPC sang OOP phân tán (hỗ trợ object reference, kế thừa, đa hình) qua môi giới ORB, CORBA Services và CORBA Facilities, cho phép C++, Java, Python giao tiếp đa nền tảng (khác Java RMI vốn chỉ dành cho JVM). Tuy nhiên CORBA dần bị thay thế bởi REST và gRPC do chi phí triển khai phức tạp, khó đi qua firewall doanh nghiệp và cạm bẫy chatty fine-grained remote calls.",
+    "trapNote": "Phân biệt nhanh 3 thế hệ: RPC = gọi thủ tục từ xa; CORBA = OOP phân tán ĐA ngôn ngữ (ORB + IDL); Java RMI = OOP phân tán ĐƠN ngôn ngữ (chỉ Java-to-Java)."
+  },
+  {
+    "id": "q-soa-06",
+    "trackId": "soa-rest",
+    "level": "intermediate",
+    "question": "Xét cấu trúc bản tin SOAP và tính chất giao thức truyền tải bên dưới, khẳng định nào sau đây ĐÚNG?",
+    "code": "<soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\">\n  <soap:Header>\n    <auth:Token xmlns:auth=\"urn:bank:auth\">eyJ...</auth:Token>\n  </soap:Header>\n  <soap:Body>\n    <m:GetBalance xmlns:m=\"urn:bank:acct\">\n      <m:AccountId>ACC-901</m:AccountId>\n    </m:GetBalance>\n  </soap:Body>\n</soap:Envelope>",
+    "options": [
+      "SOAP bắt buộc phải chạy duy nhất trên giao thức HTTP và luôn tận dụng đầy đủ bộ đệm HTTP Caching của GET",
+      "Thẻ Header là bắt buộc còn thẻ Body có thể bỏ trống trong mọi yêu cầu SOAP",
+      "SOAP luôn trả về lỗi bằng mã trạng thái HTTP 404 và không có cấu trúc báo lỗi riêng trong XML",
+      "Envelope và Body là bắt buộc, Header là tùy chọn (chứa metadata như WS-Security, routing, transaction), Fault nằm trong Body khi có lỗi; SOAP độc lập giao thức truyền tải nên có thể chạy trên HTTP, SMTP hoặc JMS"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Bản tin SOAP là gói XML chuẩn gồm 4 thành phần: Envelope (thẻ gốc bắt buộc), Header (tùy chọn cho các chuẩn WS-Security, WS-Addressing, WS-AtomicTransaction), Body (bắt buộc chứa dữ liệu nghiệp vụ hoặc thẻ Fault báo lỗi). Điểm mạnh của SOAP là protocol-independent (chạy qua HTTP, SMTP, MQ/JMS) và hỗ trợ Document-style (khuyên dùng, kiểm định bằng XSD) lẫn RPC-style.",
+    "trapNote": "Vì SOAP thường gói mọi lời gọi trong HTTP POST gửi tới một endpoint duy nhất nên không tận dụng được hạ tầng HTTP caching tự nhiên như REST GET."
+  },
+  {
+    "id": "q-soa-07",
+    "trackId": "soa-rest",
+    "level": "intermediate",
+    "question": "Trong hợp đồng WSDL 2.0 gồm 4 phần chính (types, interfaces, bindings, services) và 4 Message Exchange Patterns (MEPs), nhận định nào sau đây chính xác?",
+    "options": [
+      "Tầng Abstract gồm types (XSD) và interfaces (tên cũ portType ở WSDL 1.1) mô tả hành vi tái sử dụng được; tầng Concrete gồm bindings và services gắn giao thức/endpoint cụ thể. Trong 4 MEPs: One-Way là bất đồng bộ do Requester gửi 1 chiều, còn Notification là bất đồng bộ do Provider chủ động đẩy tới Subscriber",
+      "Solicit-Response là mẫu giao tiếp do Requester khởi xướng giống hệt Request-Response",
+      "Tầng Abstract gồm bindings và services, còn tầng Concrete gồm types và interfaces",
+      "One-Way và Notification đều là giao tiếp đồng bộ bắt buộc chờ phản hồi từ phía đối diện"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "WSDL 2.0 tách bạch tầng trừu tượng (Abstract: types định nghĩa XSD và interfaces định nghĩa operations/MEPs) khỏi tầng triển khai cụ thể (Concrete: bindings ánh xạ sang SOAP/HTTP và services chỉ rõ Endpoint URI). 4 MEPs gồm: Request-Response (đồng bộ, requester gọi), Solicit-Response (đồng bộ, provider hỏi xác nhận), One-Way (bất đồng bộ, requester gửi), và Notification (bất đồng bộ, provider đẩy sự kiện).",
+    "trapNote": "Đừng nhầm hướng khởi xướng của 2 cặp MEP: Request-Response & One-Way do Requester khởi phát; Solicit-Response & Notification do Provider khởi phát."
+  },
+  {
+    "id": "q-soa-08",
+    "trackId": "soa-rest",
+    "level": "advanced",
+    "question": "Trong danh bạ dịch vụ UDDI (Universal Description, Discovery, and Integration), cách tổ chức White/Yellow/Green Pages cùng vai trò của tModel được hiểu đúng như thế nào?",
+    "options": [
+      "White Pages (businessEntity) lưu thông tin doanh nghiệp/liên hệ; Yellow Pages (businessService) phân loại theo ngành nghề; Green Pages (bindingTemplate và tModel) chứa thông số kỹ thuật, trong đó tModel trỏ tới đặc tả trừu tượng/file WSDL thay vì lưu toàn bộ mã nguồn dịch vụ",
+      "UDDI thay thế hoàn toàn WSDL và bắt buộc phải có mặt ở mọi lời gọi SOAP lúc runtime",
+      "tModel lưu trữ mã bytecode Java đã biên dịch để client tải về chạy cục bộ",
+      "Green Pages chỉ lưu địa chỉ trụ sở và số điện thoại hỗ trợ khách hàng của công ty"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "UDDI hỗ trợ vòng đời Publish - Find - Bind qua 3 loại trang: White Pages (ai cung cấp — businessEntity), Yellow Pages (cung cấp lĩnh vực gì theo phân loại chuẩn — businessService), và Green Pages (gọi kỹ thuật ra sao — bindingTemplate kèm tModel tham chiếu tới giao diện/WSDL chuẩn). UDDI mang tính tùy chọn nếu hai bên đã biết sẵn WSDL/endpoint, và thực tế chủ yếu phục vụ khám phá ở design-time (cần test và ký SLA) thay vì tự động gọi bừa dịch vụ lạ ở runtime.",
+    "trapNote": "Liên hệ thực tiễn phỏng vấn: tư tưởng của UDDI là tiền thân cho API Developer Portal / Catalog (design-time) và Service Discovery nội bộ như Consul, Eureka hay Kubernetes DNS (runtime)."
+  },
+  {
+    "id": "q-soa-09",
+    "trackId": "soa-rest",
+    "level": "advanced",
+    "question": "Phân biệt Service Composition với Service Coordination trong ngữ cảnh WS-BPEL và mô hình Orchestration:",
+    "options": [
+      "WS-BPEL không hỗ trợ xử lý rẽ nhánh điều kiện hay chạy song song giữa các dịch vụ con",
+      "Mọi đoạn code gọi 2 API liên tiếp đều được gọi là Service Composition",
+      "WS-BPEL là đại diện của Choreography phi tập trung không có bộ điều phối trung tâm",
+      "Service Composition kết hợp từ 2 dịch vụ trở lên VÀ đóng gói xuất bản thành một Composite Service mới có giao diện riêng; nếu chỉ gọi phối hợp nhiều dịch vụ mà không lộ ra Composite Service mới thì mới chỉ là Coordination. WS-BPEL là đại diện tiêu biểu của Orchestration (điều phối trung tâm)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "WS-BPEL cho phép mô tả luồng nghiệp vụ bậc cao (tuần tự, song song, rẽ nhánh IF-THEN-ELSE, xử lý lỗi/bù trừ) theo mô hình Orchestration có bộ điều phối trung tâm gọi từng dịch vụ thành phần. Điểm phân định học thuật quan trọng: Composition đòi hỏi kết quả hợp nhất phải được xuất bản như một Composite Service mới tái sử dụng được, còn Coordination chỉ là việc điều phối nhiều dịch vụ hoàn thành một tác vụ nội bộ.",
+    "trapNote": "So sánh hiện đại: WS-BPEL tương đương vai trò của Temporal, Camunda BPMN hoặc Saga Orchestrator (dễ theo dõi luồng nhưng tập trung phụ thuộc vào orchestrator), đối lập với Choreography dùng Kafka event-driven (tách ghép lỏng nhưng khó trace tổng thể)."
+  },
+  {
+    "id": "q-soa-10",
+    "trackId": "soa-rest",
+    "level": "advanced",
+    "question": "Xét các ràng buộc kiến trúc REST, cặp HTTP header Accept/Content-Type, API Versioning và Microservices, những phát biểu nào sau đây ĐÚNG? (Chọn tất cả đáp án đúng)",
+    "code": "POST /api/v2/invoices HTTP/1.1\nContent-Type: application/json\nAccept: application/vnd.acme.v2+json",
+    "options": [
+      "Content-Type khai báo định dạng dữ liệu trong body mà bên gửi đang truyền đi, còn Accept thông báo cho server biết client mong muốn nhận định dạng phản hồi nào (Content Negotiation)",
+      "Microservices kế thừa tinh thần SOA ở quy mô ứng dụng với ranh giới Bounded Context và nguyên tắc Database-per-Service để triển khai và mở rộng độc lập",
+      "Lưu trữ giỏ hàng của người dùng trong HTTP Session trên RAM server giúp API đạt chuẩn REST Stateless hoàn hảo hơn",
+      "5 ràng buộc bắt buộc của REST gồm: Client-Server, Stateless, Cacheable, Uniform Interface và Layered System (ràng buộc thứ 6 Code-on-Demand là tùy chọn)"
+    ],
+    "correctIndices": [
+      0,
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "REST là một phong cách kiến trúc (không phải giao thức) dựa trên 5 ràng buộc cốt lõi: Client-Server, Stateless (server không giữ session state của client giữa các request), Cacheable, Uniform Interface (URI danh từ, HTTP verbs chuẩn, self-descriptive messages, HATEOAS) và Layered System; Code-on-Demand là ràng buộc tùy chọn. Content-Type mô tả payload gửi đi còn Accept phục vụ Content Negotiation cho payload trả về. API Versioning có thể thực hiện qua URI (/v2/...), Header hoặc Media Type (Accept header). Microservices áp dụng Database-per-Service để loại bỏ nút thắt chia sẻ CSDL chung.",
+    "trapNote": "Đừng gọi REST là một giao thức và đừng nhầm Accept với Content-Type — nếu gửi thiếu hoặc sai Content-Type server sẽ trả 415 Unsupported Media Type, còn không đáp ứng được Accept sẽ trả 406 Not Acceptable."
+  },
+  {
+    "id": "q-pg-01",
+    "trackId": "postgres-sql",
+    "level": "basic",
+    "question": "Bảng orders có composite B-Tree index sau. Theo quy tắc Leftmost Prefix, truy vấn nào KHÔNG thể tận dụng hiệu quả index này để tìm kiếm trực tiếp?",
+    "code": "CREATE INDEX idx_orders_tenant_status_created\nON orders (tenant_id, status, created_at);",
+    "options": [
+      "WHERE tenant_id = 't1'",
+      "WHERE tenant_id = 't1' AND status = 'PAID' ORDER BY created_at DESC",
+      "WHERE tenant_id = 't1' AND status = 'PAID' AND created_at >= '2026-01-01'",
+      "WHERE status = 'PAID' AND created_at >= '2026-01-01'"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "B-Tree composite index sắp xếp dữ liệu theo thứ tự từ trái sang phải: trước tiên theo tenant_id, trong cùng tenant_id mới sắp theo status, rồi mới tới created_at. Do đó các truy vấn lọc từ cột ngoài cùng bên trái (tenant_id) đều dùng tốt index (kể cả sắp xếp ORDER BY created_at khi hai cột đầu đã khóa bằng dấu =). Truy vấn bỏ qua tenant_id mà chỉ lọc status và created_at không thỏa Leftmost Prefix nên PostgreSQL thường phải quét tuần tự toàn bảng (Seq Scan).",
+    "trapNote": "Lưu ý thứ tự cột khi thiết kế composite index: luôn đặt cột so sánh bằng (=) có độ chọn lọc cao đứng trước cột so sánh khoảng (>, <, BETWEEN) — vì ngay sau một điều kiện range, các cột phía sau không còn dùng được cho lookup liên tục nữa."
+  },
+  {
+    "id": "q-pg-02",
+    "trackId": "postgres-sql",
+    "level": "basic",
+    "question": "Cột email đã có B-Tree index chuẩn (CREATE INDEX idx_users_email ON users(email)). Tại sao cả hai truy vấn dưới đây đều khiến PostgreSQL bỏ qua index đó?",
+    "code": "-- Query A\nSELECT * FROM users WHERE LOWER(email) = 'alice@shop.vn';\n\n-- Query B\nSELECT * FROM users WHERE email LIKE '%@shop.vn';",
+    "options": [
+      "Vì B-Tree chỉ hoạt động với kiểu số nguyên, không hỗ trợ kiểu VARCHAR/TEXT",
+      "Vì mệnh đề SELECT * luôn cấm PostgreSQL sử dụng bất kỳ index nào",
+      "Query A áp dụng hàm LOWER() lên cột đánh index khiến biểu thức mất tính SARGable; Query B dùng wildcard đứng đầu '%...' nên B-Tree không xác định được khoảng tiền tố để rẽ nhánh tìm kiếm",
+      "Chỉ Query B bỏ qua index, còn Query A luôn dùng được B-Tree gốc mà không cần Expression Index"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "explanation": "B-Tree lưu chính xác giá trị gốc của cột email theo thứ tự từ điển. Khi bọc cột bằng hàm LOWER(email) (non-SARGable), planner không thể tra trực tiếp cây B-Tree gốc (cần tạo Expression Index trên LOWER(email) hoặc dùng kiểu citext). Với LIKE '%@shop.vn', ký tự đại diện % nằm ở đầu chuỗi phá vỡ thứ tự tiền tố của B-Tree (trái với 'alice%' vẫn có thể dùng B-Tree với text_pattern_ops).",
+    "trapNote": "Một nguyên nhân bỏ qua index ngầm khác là ép kiểu ẩn (implicit cast), ví dụ cột phone kiểu VARCHAR nhưng so sánh WHERE phone = 84901234567 khiến DB phải ép từng dòng cột phone sang số!"
+  },
+  {
+    "id": "q-pg-03",
+    "trackId": "postgres-sql",
+    "level": "intermediate",
+    "question": "Để tăng tốc truy vấn tìm kiếm chuỗi con không phân biệt hoa thường như WHERE title ILIKE '%spring boot%' trên bảng 5 triệu sản phẩm trong PostgreSQL, giải pháp chuẩn mực nhất là gì?",
+    "code": "CREATE EXTENSION IF NOT EXISTS pg_trgm;\nCREATE INDEX idx_products_title_trgm\nON products USING GIN (title gin_trgm_ops);",
+    "options": [
+      "Tạo B-Tree index thông thường trên cột title vì ILIKE tự động kích hoạt B-Tree",
+      "Tăng work_mem lên 10GB để bỏ hẳn index và luôn dùng Seq Scan",
+      "Dùng Hash index trên cột title vì Hash index hỗ trợ tìm kiếm substring nhanh nhất",
+      "Dùng GIN index kết hợp extension pg_trgm (gin_trgm_ops) để tách chuỗi thành các bộ 3 ký tự (trigrams); đổi lại cần chấp nhận chi phí ghi INSERT/UPDATE chậm hơn và dung lượng index lớn hơn B-Tree"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Extension pg_trgm kết hợp GIN (Generalized Inverted Index) tách chuỗi văn bản thành các trigram 3 ký tự liên tiếp và lập chỉ mục đảo, giúp tăng tốc vượt trội các truy vấn LIKE/ILIKE '%keyword%' cũng như tìm kiếm tương đồng mờ. Đánh đổi kiến trúc: GIN có tốc độ đọc cực nhanh nhưng ghi chậm hơn B-Tree (PostgreSQL giảm nhẹ bằng cơ chế fastupdate pending list) và tốn nhiều dung lượng đĩa hơn.",
+    "trapNote": "Với tìm kiếm toàn văn có tách từ theo ngôn ngữ (stemming, ranking), hãy cân nhắc tsvector + GIN; còn tìm kiếm chuỗi con bất kỳ như mã SKU, số điện thoại, tên khách hàng thì GIN + pg_trgm là vũ khí tối ưu."
+  },
+  {
+    "id": "q-pg-04",
+    "trackId": "postgres-sql",
+    "level": "basic",
+    "question": "Khi chạy EXPLAIN ANALYZE trên bảng 1 triệu dòng đã có B-Tree index trên cột status, tại sao PostgreSQL Planner vẫn chủ động chọn Seq Scan thay vì Index Scan cho truy vấn WHERE status = 'COMPLETED' (chiếm 85% số dòng)?",
+    "code": "EXPLAIN (ANALYZE, BUFFERS)\nSELECT id, total_amount FROM orders WHERE status = 'COMPLETED';",
+    "options": [
+      "Vì index trên cột status chắc chắn đã bị hỏng và cần DROP tạo lại",
+      "Vì EXPLAIN ANALYZE luôn tắt toàn bộ index để đo tốc độ đĩa cứng thuần",
+      "Vì với độ chọn lọc thấp (trả về phần lớn bảng), đọc tuần tự (Seq Scan) rẻ hơn nhiều so với phải nhảy ngẫu nhiên giữa cây Index và hàng trăm nghìn trang Heap (Random I/O) trong Index Scan",
+      "Vì PostgreSQL không bao giờ dùng Index Scan khi chỉ có 1 điều kiện trong mệnh đề WHERE"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "explanation": "Cost-based Optimizer của PostgreSQL dựa vào thống kê phân phối dữ liệu (pg_statistic do ANALYZE thu thập) để ước lượng chi phí. Khi truy vấn lấy tới 85% bản ghi, Index Scan gây chi phí kép (đọc cây index + rất nhiều random heap fetch) đắt hơn nhiều so với Seq Scan đọc thẳng tuần tự các trang dữ liệu. Với các truy vấn trạng thái lệch nặng (ví dụ chỉ 2% đơn là PENDING), Partial Index (WHERE status = 'PENDING') sẽ nhỏ gọn và hiệu quả gấp nhiều lần.",
+    "trapNote": "Cảnh báo sống còn trên production: EXPLAIN chỉ ước lượng kế hoạch, còn EXPLAIN ANALYZE THỰC SỰ CHẠY câu lệnh SQL đó! Nếu đo thử UPDATE hoặc DELETE, bắt buộc phải bọc trong BEGIN; EXPLAIN ANALYZE ...; ROLLBACK;."
+  },
+  {
+    "id": "q-pg-05",
+    "trackId": "postgres-sql",
+    "level": "intermediate",
+    "question": "Về các mức cô lập giao dịch (Transaction Isolation Levels) trong PostgreSQL, khẳng định nào sau đây là chính xác?",
+    "options": [
+      "Repeatable Read trong PostgreSQL triển khai theo Snapshot Isolation nên chặn được Dirty Read, Non-Repeatable Read và cả Phantom Read, nhưng vẫn có thể dính dị thường Write Skew; chỉ Serializable (SSI) mới phát hiện và chặn được Write Skew",
+      "Read Committed (mặc định) ngăn hoàn toàn Non-Repeatable Read và Phantom Read",
+      "Serializable trong PostgreSQL hoạt động bằng cách khóa cứng toàn bộ bảng (table lock) khiến mọi truy vấn đọc đều bị đứng chờ",
+      "PostgreSQL hỗ trợ đọc dữ liệu chưa commit ở mức Read Uncommitted giống MySQL InnoDB"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Trong PostgreSQL: Read Uncommitted thực chất chạy như Read Committed (không bao giờ có Dirty Read). Read Committed (mặc định) tạo snapshot mới cho mỗi câu lệnh nên vẫn xảy ra Non-Repeatable Read và Phantom Read. Repeatable Read dùng Snapshot Isolation cố định từ đầu transaction nên chặn được cả Phantom Read, nhưng hai giao dịch đọc cùng snapshot rồi ghi lên hai dòng khác nhau vẫn có thể vi phạm bất biến chung (Write Skew, ví dụ 2 bác sĩ cùng xin nghỉ ca trực cuối cùng). Serializable dùng SSI (Serializable Snapshot Isolation) không khóa cứng người đọc mà phát hiện chu trình phụ thuộc và hủy 1 giao dịch với lỗi 40001 để ứng dụng retry.",
+    "trapNote": "Rất nhiều ứng viên học thuộc bảng SQL-92 chuẩn lý thuyết và trả lời sai rằng Repeatable Read của PostgreSQL vẫn bị Phantom Read — thực tế PostgreSQL MVCC Snapshot Isolation chặn luôn Phantom Read nhưng cần Serializable (hoặc row lock) để chặn Write Skew."
+  },
+  {
+    "id": "q-pg-06",
+    "trackId": "postgres-sql",
+    "level": "intermediate",
+    "question": "Cơ chế MVCC (Multi-Version Concurrency Control) và tiến trình VACUUM trong PostgreSQL hoạt động như thế nào?",
+    "options": [
+      "Lệnh UPDATE ghi đè trực tiếp lên vị trí cũ trên đĩa và lưu bản cũ sang một bảng Undo Log riêng giống MySQL InnoDB",
+      "Tắt Autovacuum trên môi trường production là cách tối ưu hiệu năng ghi bền vững nhất",
+      "Mỗi lệnh UPDATE tạo ra một phiên bản tuple mới trong bảng kèm metadata xmin/xmax và đánh dấu bản cũ là dead tuple; nhờ vậy đọc không khóa ghi và ghi không khóa đọc, nhưng bắt buộc cần Autovacuum dọn dead tuples để chống phình bảng (bloat) và ngăn chặn thảm họa Transaction ID Wraparound",
+      "VACUUM thông thường luôn khóa toàn bộ bảng (ACCESS EXCLUSIVE LOCK) và ngay lập tức trả toàn bộ dung lượng đĩa về cho hệ điều hành"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "explanation": "Khác với MySQL InnoDB (dùng Undo Log), PostgreSQL lưu nhiều phiên bản dòng (tuples) ngay bên trong heap table với xmin (tx tạo ra) và xmax (tx xóa/cập nhật). Nhờ MVCC, reader không bao giờ chặn writer và ngược lại. Tuy nhiên, hệ quả là UPDATE/DELETE sinh ra rất nhiều dead tuples. Tiến trình VACUUM (chạy ngầm qua Autovacuum) đánh dấu không gian dead tuples để tái sử dụng cho lượt ghi mới (không khóa đọc/ghi bình thường) và thực hiện freeze XID nhằm tránh tràn bộ đếm 32-bit Transaction ID Wraparound.",
+    "trapNote": "Phân biệt VACUUM thường (không chặn traffic, đánh dấu chỗ trống trong bảng để tái dùng) với VACUUM FULL (viết lại toàn bộ bảng để trả dung lượng về OS nhưng giữ ACCESS EXCLUSIVE LOCK làm treo toàn bộ ứng dụng — trên production nên dùng pg_repack)."
+  },
+  {
+    "id": "q-pg-07",
+    "trackId": "postgres-sql",
+    "level": "intermediate",
+    "question": "So sánh Optimistic Locking (@Version) và Pessimistic Locking (SELECT ... FOR UPDATE), đâu là lựa chọn hợp lý nhất cho từng ngữ cảnh?",
+    "code": "-- Optimistic Locking\nUPDATE wallets SET balance = balance - 100, version = version + 1\nWHERE id = $1 AND version = $2;\n\n-- Pessimistic Locking\nSELECT id, balance FROM wallets WHERE id = $1 FOR UPDATE;",
+    "options": [
+      "Optimistic Locking không giữ khóa DB trong lúc xử lý nên rất phù hợp bài toán ít xung đột (read-heavy), khi đụng độ thì báo lỗi version để retry; Pessimistic Locking giữ khóa dòng ngay lúc đọc, phù hợp điểm nóng tranh chấp cao (high contention) nơi optimistic retry sẽ thất bại liên tục",
+      "Pessimistic Locking không bao giờ gây ra deadlock hay chờ đợi giữa các transaction",
+      "Optimistic Locking chỉ dùng được trong ứng dụng đơn luồng không có traffic đồng thời",
+      "Optimistic Locking luôn khóa toàn bộ bảng khi chạy SELECT để tránh sai lệch dữ liệu"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Optimistic Locking giả định xung đột hiếm xảy ra: không khóa bản ghi lúc đọc, mà kiểm tra điều kiện WHERE version = old_version khi ghi (JPA @Version tự ném OptimisticLockException nếu rows affected = 0). Ngược lại, trong tình huống tranh chấp gay gắt như ví tổng công ty hoặc flash sale một mặt hàng cực hot, hàng trăm luồng cùng retry optimistic sẽ lãng phí CPU/DB nghiêm trọng — lúc này Pessimistic Locking (SELECT ... FOR UPDATE, hoặc SKIP LOCKED cho hàng đợi job) giúp tuần tự hóa truy cập hiệu quả hơn.",
+    "trapNote": "Khi dùng SELECT ... FOR UPDATE, hãy luôn giữ transaction thật ngắn (tuyệt đối không gọi API bên thứ ba bên trong transaction đang cầm row lock) và thiết lập lock_timeout để tránh nghẽn toàn bộ connection pool."
+  },
+  {
+    "id": "q-pg-08",
+    "trackId": "postgres-sql",
+    "level": "advanced",
+    "question": "Hai giao dịch chuyển tiền đồng thời: Tx1 chuyển từ ví A sang ví B, Tx2 chuyển từ ví B sang ví A, cả hai đều dùng SELECT ... FOR UPDATE. Kỹ thuật nào triệt tiêu hoàn toàn nguy cơ Deadlock ở tầng thiết kế?",
+    "code": "SELECT id, balance\nFROM wallets\nWHERE id IN ($1, $2)\nORDER BY id ASC\nFOR UPDATE;",
+    "options": [
+      "Tăng thời gian deadlock_timeout lên 60 giây để PostgreSQL không báo lỗi nữa",
+      "Bỏ hẳn từ khóa FOR UPDATE và để cả hai giao dịch đọc rồi cộng trừ tự do trên RAM Java",
+      "Áp đặt thứ tự khóa tất định (Deterministic Lock Ordering) — luôn khóa các bản ghi theo cùng một thứ tự tăng dần của UUID/ID (ORDER BY id ASC) để phá vỡ hoàn toàn điều kiện chờ vòng tròn (circular wait)",
+      "Chuyển sang mức Read Uncommitted để các giao dịch không bao giờ lấy khóa ghi"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "explanation": "Deadlock xảy ra khi xuất hiện chu trình chờ khóa: Tx1 cầm khóa A chờ B trong khi Tx2 cầm khóa B chờ A. Bằng cách bắt buộc mọi giao dịch luôn khóa các bản ghi theo một trật tự toàn phần nhất quán (ví dụ sắp xếp UUID tăng dần min(A, B) trước rồi mới tới max(A, B), hoặc một câu lệnh ORDER BY id ASC FOR UPDATE), cả Tx1 và Tx2 đều phải xin khóa A trước rồi mới xin khóa B — điều kiện circular wait trở nên bất khả thi về mặt toán học.",
+    "trapNote": "Một lưu ý cực hay với PostgreSQL: trong một câu lệnh UPDATE hay SELECT ... FOR UPDATE trên nhiều dòng, nếu KHÔNG ghi rõ ORDER BY id ASC, thứ tự khóa các dòng có thể phụ thuộc vào vị trí vật lý trên đĩa và vẫn gây deadlock!"
+  },
+  {
+    "id": "q-pg-09",
+    "trackId": "postgres-sql",
+    "level": "advanced",
+    "question": "Khi tổng hợp báo cáo từ nhiều schema tách biệt của hệ thống Multi-Tenant (tenant_a.orders, tenant_b.orders, tenant_c.orders), tại sao nên ưu tiên UNION ALL thay vì UNION?",
+    "code": "SELECT 'tenant_a' AS tenant, id, amount FROM tenant_a.orders\nUNION ALL\nSELECT 'tenant_b' AS tenant, id, amount FROM tenant_b.orders;",
+    "options": [
+      "UNION chỉ gộp được tối đa 2 bảng, còn UNION ALL gộp được không giới hạn",
+      "UNION ALL tự động tạo index tạm cho toàn bộ schema sau khi chạy",
+      "UNION tự động bỏ sót các cột có giá trị NULL, còn UNION ALL giữ nguyên",
+      "UNION buộc PostgreSQL phải thực hiện bước khử trùng lặp (Sort hoặc HashAggregate) trên toàn bộ tập kết quả gây tốn CPU/RAM và chặn streaming; còn UNION ALL nối thẳng dữ liệu vì các bản ghi từ những tenant schema riêng biệt đã chắc chắn rời nhau"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Toán tử UNION thực hiện tương đương UNION ALL kèm DISTINCT trên toàn bộ các cột đầu ra. Điều này ép PostgreSQL đổ dữ liệu vào bộ nhớ (hoặc tràn ra đĩa temp file nếu vượt work_mem) để sắp xếp hoặc băm nhằm lọc dòng trùng. Trong hệ thống Multi-Tenant nơi mỗi nhánh mang sẵn khóa định danh tenant khác nhau (chắc chắn không thể trùng lặp), dùng UNION ALL loại bỏ hoàn toàn bước khử trùng tốn kém và trả kết quả dạng Append streaming cực nhanh.",
+    "trapNote": "Nguyên tắc vàng tối ưu SQL: mặc định luôn viết UNION ALL, và chỉ đổi sang UNION khi nghiệp vụ thực sự có khả năng trùng dòng và bắt buộc phải loại trùng."
+  },
+  {
+    "id": "q-pg-10",
+    "trackId": "postgres-sql",
+    "level": "advanced",
+    "question": "Cần đổi tên và tách cột full_name thành first_name, last_name trên bảng users 20 triệu dòng mà KHÔNG có downtime khi đang rolling deploy nhiều pod song song. Quy trình Expand-Contract chuẩn gồm những bước nào? (Chọn tất cả đáp án đúng)",
+    "options": [
+      "Chạy trực tiếp ALTER TABLE users RENAME COLUMN full_name TO first_name trong giờ thấp điểm rồi mới deploy bản code mới",
+      "Pha chuyển tiếp: deploy code thực hiện dual-write vào cả cột cũ lẫn cột mới, chạy batch backfill dữ liệu lịch sử theo từng lô nhỏ, sau đó chuyển luồng đọc sang cột mới và xác minh toàn vẹn",
+      "Pha Expand: thêm các cột mới (nullable) và tạo index bằng CREATE INDEX CONCURRENTLY để không chặn đọc/ghi của bản app cũ đang chạy song song",
+      "Pha Contract: sau khi toàn bộ pod cũ đã tắt và không còn code nào đọc/ghi cột cũ, mới ngừng dual-write và DROP cột cũ"
+    ],
+    "correctIndices": [
+      1,
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Trong rolling deployment, phiên bản code cũ (N) và mới (N+1) cùng tồn tại và cùng truy vấn chung một database. Mọi thay đổi phá vỡ tương thích ngược như RENAME/DROP cột trực tiếp sẽ làm sập ngay lập tức toàn bộ pod phiên bản cũ. Mô hình Expand-Contract đảm bảo mọi bước migration đều tương thích ngược: Mở rộng (thêm cột mới) -> Ghi kép + Backfill từng batch nhỏ (tránh khóa bảng và WAL spike) -> Chuyển đọc -> Thu gọn (xóa cột cũ ở bản phát hành kế tiếp).",
+    "trapNote": "Trong PostgreSQL khi thêm index cho bảng lớn luôn dùng CREATE INDEX CONCURRENTLY (không nằm trong transaction block), và khi thêm ràng buộc NOT NULL trên bảng khổng lồ hãy dùng CHECK (...) NOT VALID rồi mới VALIDATE CONSTRAINT để tránh ACCESS EXCLUSIVE LOCK kéo dài."
+  },
+  {
+    "id": "q-jmc-01",
+    "trackId": "jpa-jvm-concurrency",
+    "level": "basic",
+    "question": "Về cấu trúc bên trong của HashMap từ Java 8 trở đi, khẳng định nào sau đây là chính xác?",
+    "options": [
+      "Khi một bucket bị đụng độ hash vượt quá 8 phần tử, HashMap lập tức biến bucket đó thành Red-Black Tree bất kể kích thước mảng table hiện tại là bao nhiêu",
+      "HashMap hoàn toàn an toàn đa luồng từ Java 8 nhờ dùng Red-Black Tree",
+      "HashMap dùng mảng bucket kích thước lũy thừa của 2 với load factor mặc định 0.75 (resize gấp đôi 2x khi vượt ngưỡng); khi chuỗi collision trong 1 bucket đạt TREEIFY_THRESHOLD = 8 VÀ dung lượng mảng đạt ít nhất MIN_TREEIFY_CAPACITY = 64 thì mới chuyển sang Red-Black Tree (O(log n)), nếu mảng nhỏ hơn 64 thì ưu tiên resize trước",
+      "Load factor mặc định là 0.5 và mỗi lần resize HashMap tăng dung lượng thêm 50% giống ArrayList"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "explanation": "Java 8 HashMap khởi tạo dung lượng mặc định 16, load factor 0.75 (ngưỡng resize = 12), mỗi lần resize nhân đôi 2x để duy trì sức mạnh phép toán bit (n - 1) & hash thay cho phép chia lấy dư chậm chạp. Để chống tấn công Hash DoS làm suy biến O(n), bucket chuyển từ LinkedList sang Red-Black Tree khi có từ 8 nút trở lên VÀ kích thước bảng >= 64 (nếu bảng < 64 chỉ resize để phân tán lại nút), và untreeify trở lại danh sách khi giảm xuống 6.",
+    "trapNote": "Rất nhiều ứng viên chỉ nhớ con số 8 mà quên điều kiện MIN_TREEIFY_CAPACITY = 64! Ngoài ra HashMap KHÔNG thread-safe — trong môi trường đa luồng hãy dùng ConcurrentHashMap."
+  },
+  {
+    "id": "q-jmc-02",
+    "trackId": "jpa-jvm-concurrency",
+    "level": "basic",
+    "question": "Phân bổ dữ liệu giữa các vùng nhớ chính của JVM (từ Java 8+) được mô tả đúng nhất trong phương án nào?",
+    "options": [
+      "Heap (dùng chung mọi thread, chia thành Young Gen gồm Eden/S0/S1 và Old Gen) lưu Object instance; Thread Stack (riêng từng thread) lưu Stack Frame gồm biến cục bộ primitive và địa chỉ tham chiếu; Metaspace (nằm trên Native Memory) lưu metadata của class",
+      "Metaspace nằm bên trong vùng Young Generation của Heap và chịu giới hạn cố định của PermGen",
+      "Lỗi StackOverflowError xảy ra khi vùng Old Generation của Heap hết bộ nhớ",
+      "Biến kiểu đối tượng luôn được lưu trực tiếp toàn bộ nội dung trên Thread Stack, chỉ có kiểu primitive mới nằm trên Heap"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "JVM chia rõ vùng nhớ dùng chung và vùng nhớ riêng theo luồng: Heap dùng chung và do Garbage Collector quản lý theo thuyết thế hệ (phần lớn object chết sớm ở Eden/Survivor được dọn bằng Minor GC, object sống lâu được đẩy sang Old/Tenured Gen). Mỗi thread có Stack riêng chứa các lời gọi hàm — đệ quy vô hạn gây StackOverflowError. Từ Java 8, PermGen bị loại bỏ và thay bằng Metaspace cấp phát trực tiếp trên Native Memory của hệ điều hành.",
+    "trapNote": "Dù Metaspace tự co giãn trên Native Memory, trên container Docker/Kubernetes vẫn nên đặt giới hạn -XX:MaxMetaspaceSize để tránh rò rỉ classloader làm hệ điều hành kích hoạt OOMKiller giết chết pod."
+  },
+  {
+    "id": "q-jmc-03",
+    "trackId": "jpa-jvm-concurrency",
+    "level": "intermediate",
+    "question": "Trong Java có Garbage Collector tự động, tại sao ứng dụng vẫn có thể bị Memory Leak dẫn tới OutOfMemoryError, và đâu là các GC Roots tiêu biểu?",
+    "options": [
+      "GC Roots chỉ gồm các biến cục bộ kiểu int và boolean trên Stack",
+      "Memory Leak xảy ra khi các đối tượng không còn cần dùng nhưng vẫn còn đường tham chiếu truy tới được từ GC Roots (như biến cục bộ trên Stack của thread đang chạy, trường static, thread đang sống, JNI references); nguyên nhân kinh điển gồm static Collection phình vô hạn và quên gọi ThreadLocal.remove() trong Thread Pool",
+      "Đặt đối tượng thành null luôn ép JVM giải phóng bộ nhớ ngay lập tức tại dòng lệnh đó",
+      "Java bị Memory Leak chỉ vì Garbage Collector không bao giờ dọn được hai đối tượng tham chiếu vòng tròn (A trỏ B và B trỏ A)"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "explanation": "Thuật toán Tracing GC của JVM (như G1GC, ZGC) dùng Reachability Analysis xuất phát từ các GC Roots (local vars trên active stack, static fields, active Thread objects, JNI global refs) nên xử lý gọn hoàn toàn tham chiếu vòng tròn (khác Reference Counting). Rò rỉ bộ nhớ xảy ra khi code vô tình giữ tham chiếu sống tới dữ liệu rác: ví dụ nhét dữ liệu vào static Map không có cơ chế eviction, quên đóng resource/listener, hoặc đặt user context vào ThreadLocal nhưng không gọi remove() khiến thread tái sử dụng trong Tomcat Thread Pool ôm giữ dữ liệu mãi mãi.",
+    "trapNote": "Trong Tomcat/Web server dùng Thread Pool, quên ThreadLocal.remove() không chỉ gây Memory Leak mà còn gây lỗi bảo mật cực nghiêm trọng: request của User B có thể đọc nhầm thông tin phiên của User A còn sót trên thread cũ!"
+  },
+  {
+    "id": "q-jmc-04",
+    "trackId": "jpa-jvm-concurrency",
+    "level": "basic",
+    "question": "Nếu có 10 luồng cùng chạy vòng lặp 1.000 lần tăng biến count trong đoạn code dưới đây, giá trị cuối cùng của count có chắc chắn bằng 10.000 không?",
+    "code": "class Counter {\n    private volatile int count = 0;\n    void increment() {\n        count++;\n    }\n}",
+    "options": [
+      "Chắc chắn bằng 10.000 vì từ khóa volatile đảm bảo cả tính nhìn thấy (visibility) lẫn tính nguyên tử (atomicity)",
+      "Không chắc chắn (thường nhỏ hơn 10.000) vì volatile chỉ đảm bảo visibility và cấm reordering, còn count++ là phép toán phức hợp 3 bước (đọc -> cộng -> ghi) không có tính nguyên tử; cần dùng AtomicInteger hoặc synchronized",
+      "Chương trình ném IllegalMonitorStateException vì dùng volatile mà không có synchronized",
+      "Luôn bằng đúng 1.000 vì volatile chặn không cho các luồng khác ghi vào biến"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "explanation": "volatile đảm bảo mọi ghi chép của luồng này đều hiển thị ngay với luồng khác qua quan hệ happens-before (tránh đọc giá trị cũ trong CPU cache) và chặn instruction reordering. Tuy nhiên count++ thực chất gồm 3 thao tác tách biệt: đọc giá trị hiện tại, cộng 1, rồi ghi ngược lại. Hai luồng có thể cùng đọc count = 5, cùng tính ra 6 và ghi đè nhau (Lost Update). Khắc phục bằng AtomicInteger.incrementAndGet() (dựa trên lệnh phần cứng CAS lock-free) hoặc khóa synchronized.",
+    "trapNote": "Quy tắc nhớ nhanh: volatile đủ cho cờ trạng thái đơn giản kiểu boolean running = true (1 luồng ghi, nhiều luồng đọc), nhưng tuyệt đối KHÔNG đủ cho bất kỳ phép read-modify-write nào như count++ hay check-then-act."
+  },
+  {
+    "id": "q-jmc-05",
+    "trackId": "jpa-jvm-concurrency",
+    "level": "intermediate",
+    "question": "Một ThreadPoolExecutor được cấu hình corePoolSize = 4, maximumPoolSize = 16 và workQueue = new LinkedBlockingQueue<>() (không giới hạn sức chứa). Điều gì xảy ra khi 500 tác vụ đồng thời được gửi vào?",
+    "options": [
+      "Pool lập tức mở rộng lên 16 thread để xử lý song song rồi mới đưa phần dư vào hàng đợi",
+      "ThreadPoolExecutor tự động chuyển sang tạo Virtual Thread khi hàng đợi vượt quá 100 phần tử",
+      "Pool chỉ tạo tối đa 4 core thread; 496 tác vụ còn lại xếp hàng vào LinkedBlockingQueue không giới hạn nên maximumPoolSize = 16 KHÔNG BAO GIỜ được sử dụng và có nguy cơ gây OutOfMemoryError nếu tác vụ dồn quá nhanh",
+      "Pool lập tức kích hoạt RejectedExecutionHandler sau khi nhận quá 16 tác vụ"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "explanation": "Trình tự tiếp nhận tác vụ chuẩn của ThreadPoolExecutor là: (1) Nếu số thread < corePoolSize -> tạo worker mới; (2) Nếu đã đủ corePoolSize -> cố gắng đẩy vào workQueue; (3) CHỈ KHI workQueue ĐẦY và số thread < maximumPoolSize -> mới tạo thêm thread phụ lên tới maximumPoolSize; (4) Nếu cả queue lẫn maxPool đều đầy -> chạy RejectedExecutionHandler. Vì LinkedBlockingQueue mặc định có sức chứa Integer.MAX_VALUE (coi như vô hạn), bước (3) không bao giờ xảy ra!",
+    "trapNote": "Đây là lý do tài liệu khuyến cáo hạn chế dùng Executors.newFixedThreadPool() (queue vô hạn -> nguy cơ OOM) và Executors.newCachedThreadPool() (maxPool vô hạn -> nguy cơ bùng nổ hàng chục nghìn thread); trên production hãy tự khởi tạo ThreadPoolExecutor với bounded queue rõ ràng."
+  },
+  {
+    "id": "q-jmc-06",
+    "trackId": "jpa-jvm-concurrency",
+    "level": "intermediate",
+    "question": "Trong đoạn code Spring Data JPA / Hibernate sau đây, lệnh UPDATE xuống database có được thực thi không dù lập trình viên KHÔNG gọi userRepository.save(user)?",
+    "code": "@Transactional\npublic void renameUser(Long id, String newName) {\n    User user = userRepository.findById(id).orElseThrow();\n    user.setName(newName);\n}",
+    "options": [
+      "Có, vì user đang ở trạng thái Managed bên trong Persistence Context (1st-level cache); trước khi commit transaction, cơ chế Dirty Checking của Hibernate tự so sánh với bản snapshot ban đầu và tự động flush câu lệnh UPDATE",
+      "Chỉ cập nhật trong bộ nhớ RAM và mất ngay sau khi thoát hàm renameUser",
+      "Không, vì không gọi repository.save() thì Hibernate không biết đối tượng đã bị sửa",
+      "Hibernate ném TransactionRequiredException vì gọi setter mà không gọi save()"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Mỗi transaction gắn với một Persistence Context (1st-level cache) lưu giữ tham chiếu các Managed Entity kèm bản snapshot trạng thái lúc load từ DB. Khi kết thúc @Transactional (flush trước commit), Hibernate Dirty Checking đối chiếu các field hiện tại với snapshot và tự động sinh câu lệnh SQL UPDATE cho mọi thay đổi. Nếu đối tượng đã rời khỏi Persistence Context (trạng thái Detached) thì thay đổi mới không được tự động lưu.",
+    "trapNote": "Với các hàm chỉ đọc (query thuần túy), hãy luôn gắn @Transactional(readOnly = true): Hibernate sẽ tắt Dirty Checking (không cần tạo snapshot tốn RAM/CPU) và cho phép định tuyến sang Read Replica."
+  },
+  {
+    "id": "q-jmc-07",
+    "trackId": "jpa-jvm-concurrency",
+    "level": "advanced",
+    "question": "Để xử lý lỗi N+1 Query trên quan hệ @OneToMany (Order -> List<OrderItem>), một lập trình viên kết hợp JOIN FETCH cùng tham số Pageable như đoạn code dưới đây. Rủi ro nghiêm trọng nào sẽ xảy ra trên production?",
+    "code": "@Query(\"SELECT o FROM Order o JOIN FETCH o.items WHERE o.status = :status\")\nPage<Order> findByStatusWithItems(@Param(\"status\") String status, Pageable pageable);",
+    "options": [
+      "Hibernate sinh câu lệnh SQL LIMIT chuẩn xác và chạy cực nhanh trên mọi kích thước dữ liệu",
+      "Page<Order> sẽ luôn trả về 0 phần tử khi kết hợp với JOIN FETCH",
+      "Hibernate phát cảnh báo HHH90003004 (firstResult/maxResults specified with collection fetch; applying in memory), BỎ QUA mệnh đề LIMIT/OFFSET ở SQL, tải toàn bộ kết quả join vào JVM RAM rồi mới cắt trang — cực dễ gây OutOfMemoryError; cần tách thành truy vấn 2 bước (phân trang lấy danh sách ID trước, rồi JOIN FETCH theo WHERE o.id IN :ids)",
+      "JOIN FETCH chỉ dùng được cho @ManyToOne và không biên dịch được với @OneToMany"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "explanation": "Vì một Order có nhiều OrderItem, kết quả SQL JOIN làm nhân bản số dòng của bảng cha. Nếu đặt SQL LIMIT 20 trực tiếp ở mức bảng con sẽ cắt đứt dở dang danh sách items của đơn hàng cuối trang! Do đó Hibernate buộc phải gỡ LIMIT/OFFSET ra khỏi SQL, kéo toàn bộ hàng triệu dòng khớp điều kiện về Heap rồi mới tự gom nhóm và phân trang trong RAM. Cách sửa chuẩn production: truy vấn 1 lấy Page<Long> các orderId có LIMIT/OFFSET thật ở DB, truy vấn 2 dùng JOIN FETCH với WHERE o.id IN (:ids) (hoặc dùng @BatchSize).",
+    "trapNote": "Bẫy JOIN FETCH + Pagination trên @OneToMany là một trong những câu hỏi phân loại Senior Java Backend chuẩn xác nhất! Với @ManyToOne/@OneToOne (to-one) thì JOIN FETCH kết hợp phân trang lại hoàn toàn an toàn vì không làm nhân bản số dòng."
+  },
+  {
+    "id": "q-jmc-08",
+    "trackId": "jpa-jvm-concurrency",
+    "level": "intermediate",
+    "question": "Xét đoạn code Spring Service bên dưới: khi bên ngoài gọi orderService.createOrder(), phương thức saveAuditLog() có chạy trong một transaction mới tách biệt (REQUIRES_NEW) như kỳ vọng không?",
+    "code": "@Service\npublic class OrderService {\n    @Transactional\n    public void createOrder() {\n        this.saveAuditLog();\n        throw new RuntimeException(\"Payment failed\");\n    }\n\n    @Transactional(propagation = Propagation.REQUIRES_NEW)\n    public void saveAuditLog() {\n        auditRepo.save(new AuditLog(\"ATTEMPT\"));\n    }\n}",
+    "options": [
+      "Không, vì lời gọi nội bộ this.saveAuditLog() đi thẳng vào đối tượng thật mà BỎ QUA Spring AOP Proxy (self-invocation bypass), nên @Transactional(REQUIRES_NEW) bị phớt lờ hoàn toàn và AuditLog cũng bị rollback theo createOrder()",
+      "Có, nếu khai báo saveAuditLog() là private thì Spring AOP mới can thiệp được",
+      "Spring ném IllegalAccessException vì không cho phép gọi phương thức @Transactional bên trong cùng class",
+      "Có, bản ghi AuditLog vẫn được commit giữ lại ngay cả khi createOrder() rollback"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Spring AOP triển khai @Transactional bằng cách bọc bean gốc trong một Proxy (CGLIB hoặc JDK Dynamic Proxy). Chỉ những lời gọi đi TỪ BÊN NGOÀI xuyên qua Proxy mới kích hoạt TransactionInterceptor. Khi gọi this.saveAuditLog() trong cùng class, lời gọi bỏ qua Proxy hoàn toàn khiến mọi cấu hình propagation REQUIRES_NEW mất tác dụng. Cách khắc phục chuẩn nhất là tách saveAuditLog() sang một Spring Bean riêng (ví dụ AuditService) và inject vào OrderService.",
+    "trapNote": "Tương tự, đặt @Transactional lên phương thức private hoặc final (với CGLIB) cũng không hoạt động vì Proxy không thể override phương thức đó — lỗi này hay xuất hiện chung với @Async và @Cacheable."
+  },
+  {
+    "id": "q-jmc-09",
+    "trackId": "jpa-jvm-concurrency",
+    "level": "advanced",
+    "question": "Trong phương thức dưới đây, sau khi lưu đơn hàng vào DB thì ném ra Checked Exception là IOException. Điều gì xảy ra với bản ghi đơn hàng trong database theo hành vi mặc định của Spring?",
+    "code": "@Transactional\npublic void importOrder(Order order) throws IOException {\n    orderRepository.save(order);\n    if (!externalReceiptFileExists()) {\n        throw new IOException(\"Receipt file missing\");\n    }\n}",
+    "options": [
+      "Transaction tự động rollback và bản ghi đơn hàng không được lưu",
+      "Transaction bị treo mở vĩnh viễn cho tới khi hết timeout của database",
+      "Spring ném lỗi biên dịch vì cấm khai báo throws IOException trong hàm có @Transactional",
+      "Transaction KHÔNG rollback mà VẪN COMMIT bản ghi đơn hàng xuống DB, vì mặc định @Transactional chỉ rollback khi gặp Unchecked Exception (RuntimeException và Error); cần khai báo tường minh @Transactional(rollbackFor = Exception.class)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Kế thừa thiết kế lịch sử từ EJB, Spring mặc định chỉ đánh dấu rollback khi phương thức thoát ra bởi RuntimeException hoặc Error; với Checked Exception (như IOException, SQLException hay custom exception extends Exception), Spring coi đó là ngoại lệ có thể dự liệu và vẫn COMMIT transaction! Để chắc chắn rollback với cả Checked Exception, phải chỉ định @Transactional(rollbackFor = Exception.class) hoặc bọc lỗi nghiệp vụ thành RuntimeException.",
+    "trapNote": "Bẫy song sinh với câu này: tự nuốt RuntimeException bằng khối try { ... } catch (Exception e) { log.error(...); } mà không ném lại hoặc gọi setRollbackOnly() cũng làm transaction commit âm thầm."
+  },
+  {
+    "id": "q-jmc-10",
+    "trackId": "jpa-jvm-concurrency",
+    "level": "advanced",
+    "question": "Khi sử dụng CompletableFuture trong ứng dụng Spring Boot production, những cạm bẫy nghiêm trọng nào dưới đây cần phải tránh? (Chọn tất cả đáp án đúng)",
+    "code": "CompletableFuture.supplyAsync(() -> slowExternalHttpClient.fetchProfile(userId))\n    .thenAccept(profile -> auditService.record(profile));",
+    "options": [
+      "CompletableFuture tự động mở rộng transaction @Transactional từ luồng caller sang toàn bộ các luồng worker con",
+      "Thread mới trong pool không tự động kế thừa ThreadLocal như Spring SecurityContext, MDC traceId hay kết nối Hibernate Session",
+      "Không truyền Executor riêng khiến tác vụ blocking I/O chạy trên ForkJoinPool.commonPool() dùng chung toàn JVM, dễ làm nghẽn cổ chai mọi tác vụ CPU-bound và parallelStream khác",
+      "Nếu không gắn .exceptionally() / .handle() hoặc không gọi .join()/.get(), ngoại lệ xảy ra bên trong chuỗi bất đồng bộ có thể bị nuốt lặng mà không hề hiện log lỗi"
+    ],
+    "correctIndices": [
+      1,
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "ForkJoinPool.commonPool() có kích thước mặc định bằng số lõi CPU trừ 1 — sinh ra cho tính toán CPU-bound, nên đẩy blocking HTTP/DB vào đó sẽ làm chết đói (starvation) toàn JVM; luôn truyền một ExecutorService riêng cho tác vụ I/O. Ngoài ra, dữ liệu dựa trên ThreadLocal (SecurityContext, MDC logging, Spring Transaction Synchronization) KHÔNG tự sao chép sang worker thread (cần ContextPropagatingTaskDecorator hoặc truyền dữ liệu tường minh), và exception trong fire-and-forget future sẽ im hơi lặng tiếng nếu không có bộ xử lý lỗi.",
+    "trapNote": "Từ Java 21, với các tác vụ blocking I/O nặng, có thể truyền Executors.newVirtualThreadPerTaskExecutor() cho CompletableFuture.supplyAsync(..., executor) nhưng vẫn phải chú ý truyền ngữ cảnh (ScopedValue/decorator) và áp đặt giới hạn đồng thời (Semaphore) để không đánh sập downstream."
+  },
+  {
+    "id": "q-srs-01",
+    "trackId": "security-react-sysdesign",
+    "level": "basic",
+    "question": "Vì JWT (JSON Web Token) mang tính stateless, làm thế nào để hệ thống thu hồi quyền truy cập kịp thời khi người dùng bấm đăng xuất (logout) hoặc khi tài khoản bị lộ token?",
+    "options": [
+      "Kéo dài thời hạn Access Token lên 30 ngày để giảm số lần gọi server xác thực",
+      "Đổi khóa bí mật ký JWT toàn hệ thống mỗi khi có một người dùng bấm đăng xuất",
+      "Chỉ cần xóa JWT ở LocalStorage trên trình duyệt là kẻ tấn công cầm bản sao token không thể dùng được nữa",
+      "Kết hợp Access Token sống ngắn (5-15 phút) với Refresh Token lưu trạng thái phía server có cơ chế xoay vòng (Refresh Token Rotation), đồng thời khi cần thu hồi tức thì thì đưa jti của Access Token vào Redis blacklist (TTL bằng thời gian sống còn lại) hoặc tăng tokenVersion của user"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "JWT chỉ tự chứng thực chữ ký và hạn dùng exp nên việc xóa token phía client không vô hiệu hóa được bản sao đã bị đánh cắp. Kiến trúc production cân bằng giữa tính stateless và bảo mật bằng cách: giữ Access Token có tuổi thọ ngắn (5-15 phút), dùng Refresh Token lưu DB/Redis kèm Rotation (phát hiện reuse lập tức hủy cả chuỗi phiên), và nếu cần thu hồi ngay lập tức (đổi mật khẩu, khóa tài khoản, logout khẩn cấp) thì kiểm tra Redis jti denylist với TTL ngắn hoặc trường tokenVersion.",
+    "trapNote": "Đừng bao giờ lưu thông tin nhạy cảm (như mật khẩu, số thẻ) trong payload JWT vì phần payload chỉ được mã hóa Base64URL (ai cũng giải mã đọc trơn được), không hề được mã hóa bí mật (trừ khi dùng JWE)."
+  },
+  {
+    "id": "q-srs-02",
+    "trackId": "security-react-sysdesign",
+    "level": "intermediate",
+    "question": "Khi xác thực kết nối WebSocket / STOMP trên trình duyệt web, cách thiết kế nào an toàn và khắc phục được hạn chế của WebSocket API tiêu chuẩn?",
+    "options": [
+      "Truyền trực tiếp Access Token JWT trên query string của URL (wss://api.app/ws?token=eyJ...) vì query string không bao giờ bị ghi vào access log hay lịch sử trình duyệt",
+      "Gắn trực tiếp custom header Authorization: Bearer bằng API chuẩn new WebSocket(url, headers) của trình duyệt",
+      "Chỉ cần xác thực ở trang đăng nhập đầu tiên rồi cho phép mọi kết nối WebSocket truy cập ẩn danh không cần kiểm tra quyền từng topic",
+      "Vì trình duyệt không hỗ trợ gắn custom Authorization header ở bước HTTP Upgrade handshake và query string dễ lộ token qua proxy/server log, nên xác thực qua HttpOnly SameSite Cookie (hoặc short-lived one-time ticket) lúc handshake, HOẶC gửi JWT trong frame STOMP CONNECT để kiểm tra tại Spring ChannelInterceptor và xử lý hết hạn trên kết nối sống lâu"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Native Browser WebSocket API không cho phép truyền custom header Authorization lúc nâng cấp kết nối HTTP Upgrade; còn việc kẹp JWT vào query string (?token=...) khiến token dễ lộ ra trong Nginx/ALB access logs, Referer và browser history. Hai giải pháp chuẩn là: (1) dùng HttpOnly Cookie (kèm kiểm tra Origin chống CSWSH) hoặc đổi lấy one-time ticket sống 30 giây cho handshake; (2) gửi JWT trong header của frame STOMP CONNECT rồi xác thực và gán Principal trong Spring ChannelInterceptor.preSend, kèm kiểm tra quyền subscribe từng topic và ngắt/làm mới phiên khi token hết hạn.",
+    "trapNote": "Đừng quên bảo vệ chống Cross-Site WebSocket Hijacking (CSWSH) bằng cách kiểm tra chặt header Origin lúc handshake nếu bạn dùng Cookie để xác thực WebSocket."
+  },
+  {
+    "id": "q-srs-03",
+    "trackId": "security-react-sysdesign",
+    "level": "basic",
+    "question": "Một lập trình viên khẳng định: 'Dự án dùng Spring Data JPA và Hibernate ORM rồi nên miễn nhiễm 100% với SQL Injection'. Xét đoạn code dưới đây, nhận định nào chính xác?",
+    "code": "public List<User> searchUsers(String keyword, String sortBy) {\n    String jpql = \"SELECT u FROM User u WHERE u.name = '\" + keyword + \"' ORDER BY u.\" + sortBy;\n    return entityManager.createQuery(jpql, User.class).getResultList();\n}",
+    "options": [
+      "Chỉ bị lỗi nếu dùng Native SQL, còn JPQL không bao giờ có thể bị chèn mã độc",
+      "Khẳng định đúng, vì Hibernate luôn tự phát hiện và chặn mọi chuỗi tấn công trong JPQL",
+      "Chỉ cần loại bỏ dấu chấm phẩy (;) khỏi chuỗi keyword là đã an toàn tuyệt đối",
+      "Khẳng định sai hoàn toàn: nối chuỗi trực tiếp input người dùng vào JPQL/HQL hoặc mệnh đề ORDER BY vẫn dính SQL/JPQL Injection nghiêm trọng; phải dùng Parameterized Query (:keyword) cho giá trị dữ liệu và whitelist chặt ở phía server cho tên cột/hướng sắp xếp động"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Parameterized Queries (PreparedStatement hoặc named parameter :keyword trong JPQL) tách biệt hoàn toàn cấu trúc câu lệnh SQL/JPQL với dữ liệu người dùng nên giá trị truyền vào luôn được coi là literal thuần túy. ORM KHÔNG tự động bảo vệ bạn nếu bạn tự nối chuỗi input vào query string! Đặc biệt với định danh động như tên cột trong ORDER BY (không thể bind bằng tham số ?), bắt buộc phải ánh xạ qua một whitelist cố định phía server.",
+    "trapNote": "Đừng tự viết regex lọc từ khóa SELECT/OR/DROP để chống SQLi (rất dễ bị bypass qua encoding/comment) — luôn dùng Parameterized Queries cho giá trị và strict whitelist cho tên cột/bảng."
+  },
+  {
+    "id": "q-srs-04",
+    "trackId": "security-react-sysdesign",
+    "level": "basic",
+    "question": "So sánh cơ chế phòng thủ chống CSRF và XSS trong ứng dụng web hiện đại, phát biểu nào sau đây là ĐÚNG?",
+    "options": [
+      "Chống CSRF dùng cookie SameSite=Lax/Strict kết hợp CSRF Token (Synchronizer/Double-Submit); chống XSS dùng mã hóa đầu ra theo ngữ cảnh (output encoding), Content-Security-Policy (CSP) và cờ HttpOnly để chặn JavaScript đọc trộm document.cookie — lưu ý HttpOnly KHÔNG chặn được CSRF",
+      "Nếu ứng dụng dùng HTTPS (TLS) thì hoàn toàn miễn nhiễm với cả XSS lẫn CSRF",
+      "Đặt cờ HttpOnly cho cookie phiên giúp ngăn hoàn toàn cả tấn công XSS lẫn tấn công CSRF",
+      "Cờ SameSite=Strict ngăn trình duyệt thực thi mọi mã JavaScript độc hại trên trang web"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "CSRF lợi dụng việc trình duyệt tự động đính kèm cookie phiên vào request giả mạo gửi từ trang độc hại khác — khắc phục bằng SameSite=Lax/Strict và CSRF Token (hoặc truyền Authorization: Bearer thay vì cookie cho API). XSS tiêm mã JavaScript chạy ngay trong origin nạn nhân — khắc phục bằng output encoding, sanitize HTML, CSP và cờ HttpOnly ngăn script đánh cắp trực tiếp chuỗi cookie qua document.cookie. Tuy nhiên HttpOnly không chặn CSRF (vì trình duyệt vẫn tự gắn cookie vào request) và cũng không ngăn mã XSS tự gọi fetch() dưới danh nghĩa nạn nhân.",
+    "trapNote": "Nhầm lẫn phổ biến nhất trong phỏng vấn bảo mật web: nghĩ HttpOnly chống được CSRF hoặc nghĩ HTTPS tự động chống XSS/CSRF (HTTPS chỉ mã hóa đường truyền chống nghe lén/MITM)."
+  },
+  {
+    "id": "q-srs-05",
+    "trackId": "security-react-sysdesign",
+    "level": "intermediate",
+    "question": "Xét cơ chế Reconciliation key của React và lỗi Stale Closure trong đoạn code useEffect bên dưới. Điều gì xảy ra khi chạy component Timer này và cách sửa đúng là gì?",
+    "code": "function Timer() {\n  const [count, setCount] = useState(0);\n  useEffect(() => {\n    const id = setInterval(() => {\n      setCount(count + 1);\n    }, 1000);\n    return () => clearInterval(id);\n  }, []);\n  return <div>{count}</div>;\n}",
+    "options": [
+      "Bộ đếm bị kẹt mãi ở số 1 do Stale Closure: callback của setInterval khép kín giá trị count = 0 từ lần render đầu nên luôn gọi setCount(0 + 1); khắc phục bằng functional updater setCount(prev => prev + 1). Ngoài ra khi render danh sách động có thêm/xóa/sắp xếp lại, dùng index làm key sẽ làm lệch trạng thái DOM/input giữa các phần tử",
+      "Bộ đếm tăng đều 0, 1, 2, 3... mỗi giây vì React tự cập nhật biến count bên trong callback cũ",
+      "Dùng chỉ số mảng (index) làm key luôn nhanh hơn và an toàn hơn dùng ID duy nhất của bản ghi",
+      "React lập tức crash với lỗi Maximum update depth exceeded ngay ở giây đầu tiên"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "explanation": "Mỗi lần render của React tạo ra một closure độc lập với bản chụp state riêng. Với dependency array rỗng [], useEffect chỉ chạy một lần duy nhất ở lần render đầu khi count = 0, nên setInterval mãi mãi nhìn thấy count = 0 (Stale Closure) và liên tục gọi setCount(1). Dùng functional state updater setCount(c => c + 1) giúp lấy đúng state mới nhất mà không cần khởi tạo lại interval mỗi giây. Tương tự trong Reconciliation, React dựa vào key để khớp danh tính component — dùng array index khiến khi chèn phần tử vào đầu mảng, state nội bộ (như ô input đang gõ dở) bị dính nhầm sang phần tử khác.",
+    "trapNote": "Đừng quên hàm cleanup return () => clearInterval(id) trong useEffect để tránh rò rỉ timer khi component unmount hoặc khi React StrictMode chạy mount-unmount-mount ở môi trường dev."
+  },
+  {
+    "id": "q-srs-06",
+    "trackId": "security-react-sysdesign",
+    "level": "intermediate",
+    "question": "Tại sao mô hình hóa trạng thái gọi API bằng TypeScript Discriminated Union kết hợp kiểm tra vét cạn (never) dưới đây vượt trội hơn so với dùng any hoặc các cờ boolean rời rạc?",
+    "code": "type FetchState<T> =\n  | { status: 'idle' }\n  | { status: 'loading' }\n  | { status: 'success'; data: T }\n  | { status: 'error'; message: string };\n\nfunction render(state: FetchState<User>) {\n  switch (state.status) {\n    case 'idle': return 'Ready';\n    case 'loading': return 'Loading...';\n    case 'success': return state.data.name;\n    case 'error': return state.message;\n    default: {\n      const _exhaustive: never = state;\n      return _exhaustive;\n    }\n  }\n}",
+    "options": [
+      "Từ khóa never dùng để bỏ qua mọi lỗi biên dịch khi switch thiếu nhánh case",
+      "Loại bỏ hoàn toàn các trạng thái phi lý (như isLoading = true đồng thời có error và data) ngay lúc biên dịch, thu hẹp kiểu an toàn theo trường status, và nhánh never buộc compiler báo lỗi ngay nếu sau này thêm trạng thái mới mà quên xử lý; khác với any vốn tắt hoàn toàn trình kiểm tra kiểu",
+      "Discriminated Union sinh thêm mã kiểm tra kiểu nặng nề ở runtime làm tăng gấp đôi kích thước bundle JavaScript",
+      "Kiểu any an toàn hơn unknown vì any ép lập trình viên phải kiểm tra kiểu trước khi sử dụng"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "explanation": "Với các cờ rời rạc { isLoading: boolean; data?: T; error?: string }, ứng dụng dễ rơi vào trạng thái bất hợp lệ (vừa loading vừa hiện error cũ). Discriminated Union dùng trường literal chung (status) để TypeScript tự động thu hẹp kiểu (type narrowing) ở từng nhánh và khiến trạng thái phi lý trở nên không thể biểu diễn. Gán nhánh default vào biến kiểu never đảm bảo exhaustiveness check ngay lúc compile. Nếu không biết trước kiểu dữ liệu (ví dụ JSON từ ngoài), luôn dùng unknown thay vì any để buộc phải validate/narrow trước khi dùng.",
+    "trapNote": "Tất cả type/union trong TypeScript đều bị xóa hoàn toàn lúc biên dịch ra JavaScript (zero runtime overhead), vì vậy với payload từ API ngoài vẫn cần runtime schema validator (như Zod) ở biên hệ thống."
+  },
+  {
+    "id": "q-srs-07",
+    "trackId": "security-react-sysdesign",
+    "level": "intermediate",
+    "question": "Trong sự kiện Flash Sale có 500 request đồng thời mua sản phẩm chỉ còn 1 cái tồn kho, tại sao đoạn code check-then-act dưới đây gây bán vượt tồn kho (overselling) và đâu là cách sửa chuẩn?",
+    "code": "Product p = productRepo.findById(id).orElseThrow();\nif (p.getStock() >= qty) {\n    p.setStock(p.getStock() - qty);\n    productRepo.save(p);\n}",
+    "options": [
+      "Chỉ cần tách việc kiểm tra if (p.getStock() >= qty) sang tầng React frontend là giải quyết triệt để",
+      "Chỉ cần thêm từ khóa synchronized vào phương thức Service Java là chống được overselling trên hệ thống 10 pod Kubernetes chạy song song",
+      "Vì nhiều luồng/pod cùng đọc thấy stock = 1 trước khi bất kỳ luồng nào kịp ghi lại (TOCTOU race condition / Lost Update) dẫn đến bán thành công cho hàng chục người; sửa bằng câu lệnh nguyên tử có điều kiện ở DB (UPDATE products SET stock = stock - :qty WHERE id = :id AND stock >= :qty và kiểm tra số dòng cập nhật == 1) hoặc dùng Pessimistic Lock FOR UPDATE",
+      "Đoạn code trên đã an toàn tuyệt đối vì đã đặt trong một hàm Java duy nhất"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "explanation": "Đoạn code tách biệt bước đọc (findById) và bước ghi (save) trong bộ nhớ ứng dụng, tạo ra cửa sổ tranh chấp (Time-Of-Check to Time-Of-Use). Khi 50 request cùng đọc thấy stock = 1, cả 50 đều vượt qua lệnh if và lần lượt ghi stock = 0 khiến hệ thống xác nhận thành công 50 đơn hàng cho 1 sản phẩm! Giải pháp chuẩn mức DB là atomic conditional update: UPDATE products SET stock = stock - :qty WHERE id = :id AND stock >= :qty — PostgreSQL tự lấy khóa dòng trên bản ghi và chỉ đúng 1 request trả về affectedRows = 1; với tải cực lớn có thể kết hợp trừ tồn kho nguyên tử bằng Redis Lua script.",
+    "trapNote": "Cảnh giác bẫy kinh điển: từ khóa synchronized của Java chỉ có tác dụng trong CÙNG MỘT JVM — khi scale ngang ra nhiều instance/pod, synchronized hoàn toàn vô hiệu trước overselling!"
+  },
+  {
+    "id": "q-srs-08",
+    "trackId": "security-react-sysdesign",
+    "level": "advanced",
+    "question": "Khi thiết kế API thanh toán hỗ trợ Idempotency-Key để chống trừ tiền hai lần khi client retry do timeout mạng, điều gì bắt buộc phải xảy ra nếu client gửi lại CÙNG một Idempotency-Key nhưng với payload KHÁC (ví dụ số tiền đổi từ 100.000 sang 500.000)?",
+    "options": [
+      "Xóa Idempotency-Key khỏi database và tạo đơn hàng mới với key ngẫu nhiên khác",
+      "So sánh hash của request payload hiện tại với payload hash đã lưu gắn với Idempotency-Key; khi phát hiện sai khác thì từ chối ngay bằng mã 409 Conflict (hoặc 422 Unprocessable Entity) để ngăn lỗi nghiệp vụ âm thầm",
+      "Ghi đè bản ghi cũ và tiến hành trừ thêm 500.000",
+      "Âm thầm trả lại kết quả giao dịch cũ 100.000 mà không cảnh báo gì để client tưởng đã thanh toán 500.000 thành công"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "explanation": "Một thiết kế Idempotency chuẩn (như Stripe) lưu nguyên tử (idempotency_key, request_payload_hash, status, response_status, response_body) với ràng buộc UNIQUE trên key (theo từng user/merchant). Nếu retry đúng cùng key và cùng payload hash, server trả nguyên kết quả đã lưu mà không thực thi lại (hoặc trả 409/425 nếu request gốc đang in-flight). Nếu cùng key nhưng payload hash khác, bắt buộc trả lỗi 409 Conflict/422 để lập trình viên phía client phát hiện ngay bug tái sử dụng sai khóa.",
+    "trapNote": "Luôn lưu trạng thái khóa Idempotency và bản ghi thanh toán trong CÙNG một ACID database transaction (hoặc cơ chế atomic lock), nếu không máy chủ bị crash giữa bước trừ tiền và bước lưu key sẽ vẫn gây trừ tiền hai lần."
+  },
+  {
+    "id": "q-srs-09",
+    "trackId": "security-react-sysdesign",
+    "level": "advanced",
+    "question": "Bài toán Dual-Write Problem xảy ra khi một service vừa lưu đơn hàng vào PostgreSQL vừa đẩy sự kiện lên Kafka, và Transactional Outbox Pattern giải quyết vấn đề này như thế nào?",
+    "options": [
+      "Ghi trực tiếp vào Kafka trước rồi mới lưu PostgreSQL sẽ đảm bảo tính nguyên tử 100% mà không cần bảng outbox",
+      "Chỉ cần bọc lệnh kafkaTemplate.send() bên trong @Transactional của Spring là PostgreSQL tự động rollback cả tin nhắn đã lên broker Kafka",
+      "Transactional Outbox đảm bảo gửi sự kiện exactly-once tuyệt đối nên consumer phía sau không bao giờ cần xử lý trùng lặp",
+      "Vì không thể gom DB và Kafka vào chung một transaction cục bộ nên có thể xảy ra mất sự kiện (DB commit nhưng Kafka lỗi/crash) hoặc sự kiện ma (Kafka gửi xong nhưng DB rollback); Transactional Outbox giải quyết bằng cách ghi cả dữ liệu nghiệp vụ lẫn bản ghi sự kiện vào bảng outbox_events trong CÙNG một local ACID DB transaction, sau đó tiến trình relay bất đồng bộ (Debezium CDC đọc WAL hoặc polling worker) đẩy sang Kafka kèm consumer idempotent"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "explanation": "Cập nhật hai hệ thống lưu trữ độc lập (Postgres + Kafka) trong cùng một lời gọi không có tính nguyên tử (Dual-Write Problem). Transactional Outbox tận dụng tính ACID của chính cơ sở dữ liệu quan hệ: ghi bảng orders và bảng outbox_events trong cùng một DB transaction — hoặc cả hai cùng thành công, hoặc cả hai cùng rollback. Sau đó một relay độc lập (ưu tiên Debezium CDC đọc transaction log WAL để có độ trễ thấp và không tạo tải polling) đọc từ outbox đẩy sang Kafka theo cam kết At-Least-Once, kết hợp Idempotent Consumer (dedup theo event_id) ở đầu nhận để đạt hiệu quả End-to-End Exactly-Once.",
+    "trapNote": "Đây là câu hỏi cốt lõi trong kiến trúc Event-Driven Microservices: nhớ rõ chuỗi kết hợp bắt buộc là Transactional Outbox (At-Least-Once Producer) + Idempotent Consumer."
+  },
+  {
+    "id": "q-srs-10",
+    "trackId": "security-react-sysdesign",
+    "level": "advanced",
+    "question": "Về mẫu Redis Cache-Aside đối phó Cache Stampede (Thundering Herd) và cấu trúc thiết kế LRU Cache đạt độ phức tạp O(1), những nhận định nào sau đây ĐÚNG? (Chọn tất cả đáp án đúng)",
+    "options": [
+      "Để LRU Cache đạt O(1) cho CẢ hai thao tác get() và put(), cần kết hợp HashMap (truy cập node theo key trong O(1)) với Doubly Linked List (di chuyển node vừa truy cập lên đầu và xóa node ít dùng nhất ở cuối trong O(1))",
+      "Có thể thay Doubly Linked List bằng Singly Linked List mà vẫn giữ nguyên O(1) khi di chuyển một node bất kỳ ở giữa danh sách lên đầu",
+      "Cache Stampede xảy ra khi một hot key hết hạn TTL khiến hàng nghìn request đồng thời bị cache miss và đánh sập database; có thể giảm thiểu bằng distributed mutex lock/singleflight, thêm jitter ngẫu nhiên vào TTL hoặc làm mới sớm theo xác suất",
+      "Đặt TTL giống hệt nhau là 00:00 cho toàn bộ 1 triệu khóa cache mỗi ngày là thực hành tốt nhất để tránh Cache Stampede"
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Trong Cache-Aside, khi một khóa cực nóng hết hạn đồng loạt, cơn bão request miss cùng đổ vào DB gây Cache Stampede — xử lý chuẩn bằng singleflight/mutex lock (chỉ cho 1 request xuống DB nạp lại cache trong khi các request khác chờ hoặc đọc giá trị cũ tạm thời), kết hợp cộng thêm jitter ngẫu nhiên vào TTL (tránh hết hạn đồng loạt) và probabilistic early expiration. Với bài toán thiết kế LRU Cache O(1), HashMap cho phép tìm trực tiếp con trỏ Node trong O(1), còn Doubly Linked List có cả con trỏ prev và next giúp gỡ bỏ một Node ở giữa danh sách và đưa lên đầu trong đúng O(1) (Singly Linked List phải duyệt O(n) để tìm node đứng trước!).",
+    "trapNote": "Trong phỏng vấn coding LRU Cache, nhớ dùng hai sentinel node giả (dummy head và dummy tail) cho Doubly Linked List để loại bỏ toàn bộ trường hợp biên kiểm tra null rắc rối khi thêm/xóa!"
+  }
+]

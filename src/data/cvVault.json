@@ -1,0 +1,338 @@
+[
+  {
+    "id": "quapp-billing",
+    "company": "Quapp Inc. (quapp.cloud)",
+    "period": "Mar 2025 – Oct 2026",
+    "role": "Software Engineer (Backend & Full-Stack)",
+    "headline": "Gỡ 4 lỗi chồng chéo khôi phục 100% Usage/Billing Metering & Stripe Subscription Sync",
+    "tags": [
+      "Spring Boot",
+      "@Transactional",
+      "Hibernate",
+      "PostgreSQL",
+      "Redis",
+      "Stripe"
+    ],
+    "star": {
+      "situation": "Trên nền tảng SaaS multi-tenant Quapp gồm 12 microservices, toàn bộ billing, phân tích chi phí và quota tháng đều dựa vào bảng usage, nhưng hệ thống liên tục ghi nhận bằng 0 cho mọi job (63/63 dòng ở dev đều bằng 0) dù trước đó đã có 4 lần sửa thất bại. Đồng thời, sau khi khách thanh toán Stripe checkout, quyền truy cập gói trả phí vẫn bị trễ do cache cũ chưa được làm mới.",
+      "task": "Em cần tìm nguyên nhân gốc rễ, khôi phục 100% độ chính xác của metering mà không ảnh hưởng luồng tính cước, đảm bảo idempotency khi callback đến song song, và đồng bộ quyền Stripe ngay lập tức trên Spring Boot, PostgreSQL và Redis.",
+      "action": "Em dựng test tái hiện và bóc tách lần lượt 4 lỗi chồng chéo: (1) gom 3 điểm đọc dữ liệu chưa commit — gồm JPA @PostUpdate gọi REQUIRES_NEW giữa lúc flush, gọi lồng trong transaction mở, và ExecutionTimeHandler mất AOP proxy khiến @Transactional vô hiệu như self-invocation làm rơi AFTER_COMMIT — sang phát JobUsageCalculationEvent xử lý sau commit kết hợp TransactionTemplate; (2) đổi sang cơ chế upsert để callback executionTime đến sau DONE khoảng 1.6 giây cập nhật đè bản ghi 0; (3) gỡ mapping updatable=false trên UsageEntity vốn khiến Hibernate âm thầm bỏ qua cột used_quantity khỏi mọi câu UPDATE; (4) thêm partial unique index uq_usage_job_type qua Liquibase và xử lý chọn lọc DataIntegrityViolationException cho nhánh thua webhook race. Song song, em gia cố StripePaymentMethodValidator và evict cache ai_access trên Redis cùng Caffeine ngay sau khi xác nhận Stripe checkout.",
+      "result": "Khôi phục 100% usage metering từ 63/63 dòng bằng 0 về số liệu thực thi chính xác, bật thành công quota simulator theo tháng (lỗi QT0013), bảo đảm quyền gói trả phí Stripe mở khóa tức thì và khóa lỗi bằng bộ regression test fail trước khi sửa."
+    },
+    "techDeepDive": [
+      "Cơ chế @PostUpdate flush timing với REQUIRES_NEW: JPA kích hoạt @PostUpdate ngay trong pha flush trước khi transaction ngoài commit. Khi CostCalculateListener gọi method REQUIRES_NEW, connection mới đọc MVCC snapshot cũ chưa có finishedTimestamp và executionTime nên luôn tính ra 0.",
+      "Bẫy Spring AOP proxy bypass và chọn TransactionTemplate: InvocationCallbackImpl được khởi tạo thủ công ngoài Spring container nên @Transactional trên đó hoàn toàn vô hiệu (cùng bản chất với self-invocation qua this), khiến thread không có transaction và @TransactionalEventListener(AFTER_COMMIT) âm thầm hủy bỏ event. Dùng TransactionTemplate vừa tạo biên giao dịch tường minh vừa không bao trùm handlerChain phía sau, tránh rollback nhầm executionTime khi handler kế tiếp gặp lỗi.",
+      "Lỗi im lặng của Hibernate updatable=false: Thuộc tính updatable=false chỉ nằm ở tầng ánh xạ Hibernate chứ không tạo constraint DDL. Hibernate âm thầm loại bỏ cột used_quantity và allocated_end_date khỏi câu lệnh SQL UPDATE, khiến calculateForJob chạy 8 lần không ném ngoại lệ nhưng dữ liệu trong DB vẫn đứng yên ở 0.",
+      "Idempotency cho webhook/callback đồng thời bằng partial unique index: Thay vì giữ lock ứng dụng đắt đỏ, em thêm partial unique index uq_usage_job_type trên cặp (job_id, type) ở PostgreSQL. Khi hai callback cùng chạy insert song song, nhánh thua race nhận DataIntegrityViolationException được kiểm tra đúng tên constraint để hạ xuống log WARN, trong khi mọi lỗi toàn vẹn dữ liệu khác vẫn ném ERROR.",
+      "Đồng bộ quyền Stripe qua cache 2 tầng Redis và Caffeine: Trạng thái gói trả phí luôn lấy PostgreSQL làm nguồn chân lý; ngay sau bước commit xác nhận Stripe checkout hoặc webhook, hệ thống chủ động evict cache ai_access (kèm TTL cho chính sách USER_AI_ACCESS) và chặn xóa phương thức thanh toán cuối cùng khi còn subscription đang hoạt động."
+    ],
+    "hardFollowUps": [
+      {
+        "question": "Tại sao em dùng TransactionTemplate trong ExecutionTimeHandler thay vì chỉ tách bean và gắn @Transactional lên method handle?",
+        "answer": "Vì method ExecutionTimeHandler.handle vừa lưu executionTime vừa gọi tiếp handlerChain.handle cho các bước xử lý sau. Nếu gắn @Transactional lên cả method, bất kỳ RuntimeException nào ở một handler chạy phía sau sẽ rollback luôn giá trị executionTime vừa ghi nhận. TransactionTemplate giúp em thu hẹp biên giao dịch chỉ bao quanh đúng bước lưu executionTime, commit dứt điểm rồi mới kích hoạt AFTER_COMMIT tính usage, đồng thời loại bỏ hoàn toàn rủi ro proxy bypass."
+      },
+      {
+        "question": "Dựa vào đâu để em dám nuốt DataIntegrityViolationException khi hai callback đua nhau ghi usage? Lỡ nhánh thắng ghi giá trị 0 còn nhánh thua mới mang executionTime thật thì sao?",
+        "answer": "Em không nuốt mù quáng mà dựa vào hai đảm bảo rõ ràng: thứ nhất, logic tính toán chỉ sinh race ở thời điểm cả hai callback đã chạy sau khi executionTime được commit xuống DB, nên cả nhánh thắng và nhánh thua đều đọc cùng snapshot mới nhất và tính ra cùng một giá trị tương đương; thứ hai, khối catch chỉ xem là benign khi vi phạm khớp đúng constraint uq_usage_job_type, mọi lỗi khóa ngoại hay NOT NULL khác vẫn báo ERROR bình thường. Nếu yêu cầu bài toán có các giá trị cập nhật khác nhau theo thứ tự thời gian, giải pháp chặt hơn là dùng INSERT ON CONFLICT DO UPDATE kết hợp điều kiện so sánh phiên bản ngay trong PostgreSQL."
+      },
+      {
+        "question": "Nếu Redis gặp sự cố hoặc sự kiện evict cache bị rớt ngay sau khi khách hoàn tất thanh toán Stripe, khách có bị chặn quyền sử dụng AI mãi mãi không?",
+        "answer": "Không ạ, vì Redis và Caffeine chỉ là lớp tăng tốc đọc, còn PostgreSQL mới là nguồn chân lý cho trạng thái subscription. Khi khách quay lại từ bước Stripe checkout confirm, backend đồng bộ DB rồi evict ai_access ngay sau commit; trong kịch bản xấu nhất khi gói tin evict bị rớt giữa các node, cấu hình TTL ngắn trên chính sách cache USER_AI_ACCESS đóng vai trò lưới an toàn để quyền tự đồng bộ lại, và luồng đối soát vẫn có thể truy vấn trực tiếp lại trạng thái từ Stripe API theo subscription ID."
+      }
+    ]
+  },
+  {
+    "id": "quapp-multitenant",
+    "company": "Quapp Inc. (quapp.cloud)",
+    "period": "Mar 2025 – Oct 2026",
+    "role": "Software Engineer (Backend & Full-Stack)",
+    "headline": "Xóa nút thắt N+1 Multi-Tenant qua hàng trăm workspace schemas & tối ưu tìm kiếm pg_trgm",
+    "tags": [
+      "PostgreSQL",
+      "Multi-Tenant",
+      "UNION ALL",
+      "pg_trgm GIN",
+      "Liquibase",
+      "EXPLAIN ANALYZE"
+    ],
+    "star": {
+      "situation": "Quapp chạy kiến trúc schema-per-tenant trên PostgreSQL với hàng trăm schema workspace ws_*. API quản trị quyền dùng credential chạy N+1: lặp từng workspace, mở một transaction REQUIRES_NEW và đổi search_path một lần, gây chậm tuyến tính và trả 500 khi một schema thiếu bảng. Ngoài ra còn có lỗi phân quyền im lặng ở native query, tìm kiếm hội thoại LIKE '%keyword%' bị full scan và yêu cầu cô lập dữ liệu qua hơn 50 bản migration Liquibase.",
+      "task": "Em cần xóa nút thắt N+1 đa schema, vá lỗi phân quyền im lặng, tăng tốc tìm kiếm hội thoại trên mọi tenant, và ngăn chặn tuyệt đối rò rỉ dữ liệu chéo tenant ở DB, cache và S3.",
+      "action": "Em thay vòng lặp TenantJobRunner bằng truy vấn native UNION ALL gom theo batch 200 schema sang record WorkspaceCredentialFlag, phân trang trước khi không có filter, lọc schema hợp lệ qua information_schema.columns và áp regex whitelist hai lớp cho tên schema chống SQLi trong khi vẫn bind provider_tag. Quá trình này giúp em phát hiện bug Hibernate 6.1 không bung List trong native query khiến tra cứu information_schema trả rỗng và toàn bộ workspace rơi về cờ cho phép mặc định; em vá bằng cách inline danh sách tên schema đã whitelist. Cho tìm kiếm, em triển khai Liquibase cài extension pg_trgm một lần ở public và tạo hai index GIN dùng public.gin_trgm_ops (kèm partial index khớp role='user' AND deleted_date IS NULL), đo bằng EXPLAIN ANALYZE. Đồng thời em gắn tenant/domain ID vào cache key chi phí và luồng truy xuất S3.",
+      "result": "Giảm từ N transaction đổi schema xuống 1 truy vấn batch cho mỗi 200 workspace, hết hẳn lỗi 500 từ schema khuyết bảng, vá lỗ hổng phân quyền im lặng để chặn 403 chuẩn xác theo tenant, chuyển tìm kiếm từ Seq Scan sang Index/Bitmap Index Scan và giữ cô lập dữ liệu an toàn qua hơn 50 migration."
+    },
+    "techDeepDive": [
+      "Gộp N+1 multi-tenant bằng UNION ALL batch 200 schemas: Loại bỏ hoàn toàn mẫu lặp mở transaction REQUIRES_NEW và đổi search_path theo từng workspace; ở nhánh không lọc trạng thái, hệ thống phân trang danh sách workspace trước rồi mới chạy UNION ALL cho đúng các schema cần hiển thị, giảm mạnh áp lực lên connection pool.",
+      "Vá lỗi phân quyền im lặng do Hibernate 6.1 không bung List trong native query: Khi truyền danh sách schema qua named parameter dạng List vào câu native truy vấn information_schema, Hibernate 6.1 không mở rộng tập giá trị khiến kết quả trả rỗng, làm mọi workspace rơi về trạng thái allow mặc định. Việc inline danh sách định danh đã qua regex whitelist (lấy từ tenant ID tin cậy và kiểm tra lại ở lớp repository) vừa sửa dứt điểm lỗi phân quyền vừa chống SQL injection.",
+      "Khả năng chịu lỗi từng phần (partial-failure resilience): Trong PostgreSQL, chỉ một nhánh UNION ALL trỏ vào schema không tồn tại bảng provider_credential như ws_public hay ws_kddi sẽ khiến toàn bộ câu lệnh bị hủy và trả HTTP 500. Bước pre-whitelist qua information_schema.columns giúp bỏ qua schema chưa đủ cấu trúc, ghi log WARN và giữ API ổn định.",
+      "Thiết kế pg_trgm GIN index và partial index cho multi-schema Liquibase: B-Tree không hỗ trợ tìm chuỗi con LIKE '%kw%', nên em dùng pg_trgm GIN trên LOWER(display_name) và partial index trên LOWER(content) giới hạn theo role='user' AND deleted_date IS NULL để giảm kích thước index. Vì MultiSchemaLiquibaseConfig lặp changeset trên mỗi schema ws_* trong khi pg_trgm là extension toàn DB, em cài extension một lần ở public và tham chiếu tường minh public.gin_trgm_ops để mọi schema đều dùng được bất kể search_path hiện hành.",
+      "Chống rò rỉ dữ liệu chéo tenant và vi phạm phân tầng: Đóng gói mapping ProviderCredentialEntity vào bên trong RepositoryImpl bằng MapStruct để entity không lọt ra service, bổ sung tenant/domain ID vào khóa cache cost-usage-diagram và truyền ExecutionContext xuyên suốt S3Repository để cô lập tài nguyên giữa các tenant."
+    ],
+    "hardFollowUps": [
+      {
+        "question": "Tại sao em chia batch đúng 200 schema cho câu UNION ALL mà không gom toàn bộ 1.000 schema vào một câu truy vấn duy nhất?",
+        "answer": "Nếu gom quá nhiều nhánh UNION ALL vào một câu SQL duy nhất, thời gian parse và lập kế hoạch (planning time) của PostgreSQL tăng nhanh, đồng thời mỗi nhánh đều lấy AccessShareLock trên bảng tương ứng nên số lượng lock trên một transaction có thể phình lớn và chạm ngưỡng bộ nhớ lock table. Mức 200 schema mỗi batch là điểm cân bằng thực tế: với 1.000 tenant chỉ tốn 5 round-trip thay vì 1.000 transaction đổi schema, trong khi mỗi câu truy vấn vẫn có kế hoạch thực thi ổn định và dễ theo dõi khi debug."
+      },
+      {
+        "question": "Làm sao em kiểm chứng index pg_trgm GIN thực sự phát huy tác dụng, và cái giá phải trả của index này là gì?",
+        "answer": "Em dùng EXPLAIN ANALYZE trên câu truy vấn có đúng biểu thức LOWER(col) LIKE '%kw%' và điều kiện lọc khớp partial index để đối chiếu kế hoạch chuyển từ Seq Scan sang Bitmap Index Scan + Bitmap Heap Scan, kiểm tra thêm Rows Removed by Filter và sai lệch giữa estimated rows với actual rows. Cái giá phải trả của GIN là dung lượng lớn hơn B-Tree và làm chậm thao tác INSERT/UPDATE do phải tách bộ ba ký tự (trigram) để cập nhật cây chỉ mục; chính vì vậy em dùng partial index lọc sẵn role='user' AND deleted_date IS NULL nhằm giữ index nhỏ gọn và giảm thuế ghi."
+      },
+      {
+        "question": "Kiến trúc schema-per-tenant đang dùng có giới hạn lớn nhất nào nếu sản phẩm mở rộng lên 5.000 đến 10.000 tenant?",
+        "answer": "Hạn chế lớn nhất là chi phí vận hành DDL và phình catalog của PostgreSQL: mỗi lần chạy migration Liquibase phải tuần tự qua hàng nghìn schema khiến thời gian deploy kéo dài và tăng rủi ro lệch schema giữa các tenant nếu sự cố xảy ra giữa chừng, ngoài ra hàng chục nghìn bảng và index làm tăng tải cho pg_catalog và bộ nhớ đệm. Khi quy mô chạm ngưỡng vài nghìn tenant hoạt động đồng thời, hướng chuyển đổi hợp lý hơn là mô hình shared-schema kết hợp cột tenant_id, composite index dẫn đầu bằng tenant_id và Row-Level Security (RLS), hoặc phân cụm theo nhóm khách hàng (cell-based sharding)."
+      }
+    ]
+  },
+  {
+    "id": "quapp-ai-rag",
+    "company": "Quapp Inc. (quapp.cloud)",
+    "period": "Mar 2025 – Oct 2026",
+    "role": "Software Engineer (Backend & Full-Stack)",
+    "headline": "Xây dựng dịch vụ AI Code-Generation & RAG đa ngôn ngữ với Failover & chống Hallucinated Links",
+    "tags": [
+      "Java 21",
+      "Spring AI",
+      "RAG",
+      "MCP",
+      "OpenAI / Azure / Ollama",
+      "Output Validation"
+    ],
+    "star": {
+      "situation": "Dịch vụ AI quapp-ai-mcp (Java 21, Spring AI, MCP) phục vụ người dùng Việt Nam, Nhật Bản và quốc tế trên kho tài liệu tiếng Anh. Hệ thống gặp ba vấn đề lớn: câu hỏi tiếng Việt và tiếng Nhật truy xuất tài liệu tiếng Anh kém chính xác, LLM thường xuyên bịa đường link tài liệu không tồn tại, và khi một nhà cung cấp LLM gặp sự cố thì dịch vụ sinh code gián đoạn theo.",
+      "task": "Em chịu trách nhiệm xây dựng pipeline RAG đa ngôn ngữ có trích dẫn chuẩn xác, chặn triệt để link tài liệu ảo kể cả lúc đang stream, và thiết kế tầng gọi LLM đa nhà cung cấp có khả năng tự động failover.",
+      "action": "Em gom OpenAI, Azure OpenAI và Ollama đằng sau một abstraction thống nhất bằng Strategy Pattern và AIProviderRegistry, kết hợp cấu hình model động từ master data (API available-models) cùng cơ chế tự động fallback khi nhà cung cấp chính gặp sự cố. Ở tầng RAG, em viết KnowledgeBaseQueryTranslator (170 dòng) dịch câu hỏi Việt/Nhật sang tiếng Anh trước khi truy xuất, bổ sung chấm điểm relevance scoring, xử lý câu hỏi rộng bằng low-confidence synthesis và nhận diện câu hỏi nối tiếp qua ConversationReferenceAnalyzer. Đặc biệt, em xây bộ DocsLinkSanitizer và DocsLinkValidator (~690 dòng kèm test) kiểm tra mã HTTP 2xx cho đường link tài liệu, bỏ khối References trùng lặp và gắn thẳng vào StreamingServiceImpl để bảo vệ cả đầu ra streaming.",
+      "result": "Đưa vào vận hành ổn định dịch vụ AI Code-Generation và RAG đa ngôn ngữ Việt/Nhật/Anh có trích dẫn minh bạch, duy trì phản hồi liền mạch trong các đợt gián đoạn LLM provider và chặn hiệu quả đường link tài liệu bịa đặt ngay trên luồng stream."
+    },
+    "techDeepDive": [
+      "Trừu tượng hóa đa nhà cung cấp LLM bằng Strategy Pattern và AIProviderRegistry: Gom các chiến lược code-generation, suggestion và tính chi phí cho OpenAI, Azure OpenAI và Ollama trên Spring AI phía sau một hợp đồng chung, cho phép chọn model động từ cấu hình master data có cache và tự động chuyển hướng sang provider dự phòng khi gặp lỗi mạng hay 429/5xx.",
+      "Dịch truy vấn (Query Translation) cho RAG đa ngôn ngữ: Thay vì dịch và nhân bản toàn bộ kho tài liệu tiếng Anh dễ gây lệch phiên bản, KnowledgeBaseQueryTranslator chuẩn hóa câu hỏi tiếng Việt và tiếng Nhật sang tiếng Anh có bảo toàn thuật ngữ kỹ thuật trước khi tìm kiếm, giúp dùng chung một kho tri thức chuẩn duy nhất.",
+      "Chấm điểm độ liên quan và phân tích ngữ cảnh hội thoại: Kết hợp trích xuất từ khóa, đánh giá độ phù hợp (relevance scoring) để phân biệt câu hỏi đặc thù với câu hỏi quá rộng (áp dụng low-confidence synthesis đã có test UC-003), kèm ConversationReferenceAnalyzer nhận diện câu hỏi nối tiếp và loại trừ prompt tái tạo (regeneration) để tránh tự kích hoạt nhầm bộ phân tích.",
+      "DocsLinkSanitizer và DocsLinkValidator tích hợp tại ranh giới Streaming: Khoảng 690 dòng mã nguồn và test chuyên kiểm tra URL tài liệu do LLM sinh ra, chặn link trả non-2xx hoặc link bịa ngoài nguồn hợp lệ, khử trùng lặp phần References và chạy ngay trong StreamingServiceImpl để người dùng không thấy link hỏng xuất hiện giữa phiên stream.",
+      "Vòng đời phiên AI MCP 5 trạng thái và bất biến lastActivityDate: Thiết kế state machine (ACTIVE, PAUSED, SUSPENDED, EXPIRED, TERMINATED) với thao tác resume/pause idempotent, tự thu hồi phiên ít dùng nhất (LRU) khi vượt hạn mức, và tách bạch lastActivityDate (chỉ cập nhật khi người dùng tương tác thật) với updatedDate (tác vụ hệ thống/cron) để lịch sử hội thoại không bị trôi lên đầu sai thứ tự."
+    ],
+    "hardFollowUps": [
+      {
+        "question": "Tại sao em dịch câu hỏi người dùng sang tiếng Anh trước khi truy xuất thay vì dùng multilingual embedding hoặc dịch toàn bộ kho tài liệu?",
+        "answer": "Có ba lý do thực tế: thứ nhất, kho tài liệu kỹ thuật cập nhật liên tục nên dịch toàn bộ corpus vừa tốn chi phí đồng bộ vừa dễ sai lệch thuật ngữ; thứ hai, khi truy vấn kết hợp từ khóa kỹ thuật cụ thể với ngữ cảnh tiếng Việt hoặc Nhật, việc tìm kiếm trên cùng một không gian ngôn ngữ tiếng Anh cho độ chính xác cao hơn rõ rệt cho cả semantic lẫn lexical matching; thứ ba, dịch một câu hỏi ngắn tốn ít chi phí và rất dễ viết test kiểm chứng. Trade-off là tăng nhẹ độ trễ ở truy vấn không phải tiếng Anh, nên hệ thống bỏ qua bước dịch nếu phát hiện câu hỏi đã là tiếng Anh và đặt timeout chặt để fallback về câu gốc khi cần."
+      },
+      {
+        "question": "Kiểm tra HTTP 2xx cho từng link tài liệu trong câu trả lời AI có làm tăng độ trễ hoặc vô tình tự DDoS máy chủ docs nội bộ không?",
+        "answer": "Nếu câu trả lời nào cũng gọi HTTP ra ngoài không kiểm soát thì chắc chắn sẽ chậm và gây tải cho máy chủ tài liệu. Để tránh điều đó, lớp validator kết hợp nhiều tầng: trước tiên ưu tiên đối chiếu URL với danh sách nguồn trích dẫn KnowledgeSourceReference vừa được RAG truy xuất và allowlist domain hợp lệ để duyệt ngay không cần gọi mạng; chỉ những đường dẫn cần kiểm tra thực tế mới gọi HTTP nhẹ với timeout ngắn và lưu cache kết quả theo URL có TTL. Ngoài ra ở tầng streaming, bộ lọc phải đệm đúng phạm vi cụm link markdown để không cắt dở cú pháp trước khi sanitize."
+      },
+      {
+        "question": "Khi failover tự động từ OpenAI sang Azure OpenAI hoặc Ollama, rủi ro nào về tính đúng đắn và chất lượng câu trả lời mà em phải kiểm soát?",
+        "answer": "Có hai rủi ro chính: một là lỗi gọi trùng hoặc nhân đôi chi phí nếu request ở provider chính đang xử lý dở thì phía client bị timeout, nên chỉ kích hoạt failover cho lỗi tạm thời (mạng, 429, 5xx) trước khi bắt đầu phát token về client và giới hạn số lần thử; hai là chênh lệch context window và năng lực sinh code giữa các model (như khi rơi về Ollama), nên hệ thống phải chuẩn hóa chiến lược cắt ngắn prompt phù hợp và ghi nhận rõ provider/model thực tế đã trả lời vào metadata để giám sát chất lượng."
+      }
+    ]
+  },
+  {
+    "id": "quapp-realtime-sec",
+    "company": "Quapp Inc. (quapp.cloud)",
+    "period": "Mar 2025 – Oct 2026",
+    "role": "Software Engineer (Backend & Full-Stack)",
+    "headline": "Concurrent Real-Time AI Chat (React/TS + JupyterLab + WebSocket/STOMP) & vá lỗ hổng bảo mật",
+    "tags": [
+      "WebSocket / STOMP",
+      "Spring Security",
+      "JWT",
+      "React / TypeScript",
+      "JupyterLab",
+      "OWASP Security"
+    ],
+    "star": {
+      "situation": "Tính năng AI Chat của Quapp stream token thời gian thực qua WebSocket/STOMP tới web app (React/TypeScript) và tiện ích trong JupyterLab IDE. Hệ thống có ba lỗ hổng lớn: các frame STOMP đi vòng qua HTTP Security Filter Chain nên thiếu xác thực JWT và audit context; cờ streaming đặt toàn cục khiến mở cuộc trò chuyện mới sẽ cắt đứt luồng đang chạy, kèm payload lớn gây tràn bộ đệm WebSocket; và cần chặn các tấn công SQL injection, XSS, path traversal.",
+      "task": "Em cần đóng lỗ hổng xác thực ngay tại frame STOMP CONNECT, cho phép nhiều cuộc trò chuyện stream đồng thời mượt mà không tràn buffer trên cả web và JupyterLab, và siết chặt các lớp phòng vệ bảo mật.",
+      "action": "Ở backend, em viết JwtAuthChannelInterceptor (195 dòng) xác thực JWT ngay trên frame STOMP CONNECT với tra cứu header không phân biệt hoa thường và nạp AuditContextHolder. Em giới hạn khung truyền tải STOMP ở 64 KB kết hợp chia nhỏ batch streaming vượt ngưỡng phía server, đặt guard dung lượng phía client, sửa race condition trong StreamingCompletionTrackingAspect và làm sạch lịch sử chat từ client để tránh lặp prompt. Ở phía React/TypeScript và JupyterLab, em chuyển cờ streaming về phạm vi từng conversationId để chạy song song nhiều luồng, gộp STOMP chunk và memoize cây render chống giật lag. Đồng thời em gia cố các bộ phát hiện chặn SQLi, XSS, Path Traversal và Command Injection.",
+      "result": "Người dùng stream đồng thời nhiều cuộc trò chuyện AI ổn định trên cả web lẫn JupyterLab IDE qua kênh STOMP đã xác thực JWT và có audit đầy đủ, hết lỗi rớt kết nối tràn buffer 64 KB và chủ động chặn các vectơ tấn công OWASP trọng yếu."
+    },
+    "techDeepDive": [
+      "Xác thực JWT ngay tại STOMP CONNECT frame bằng ChannelInterceptor: Vì các frame WebSocket sau bước HTTP Upgrade không đi qua HTTP SecurityFilterChain, JwtAuthChannelInterceptor chặn trực tiếp frame CONNECT trên inbound channel, kiểm tra chữ ký và claims của JWT, gắn Principal vào phiên STOMP và thiết lập AuditContextHolder nhằm khắc phục giới hạn ThreadLocal của SecurityContext.",
+      "Kỹ thuật giới hạn khung 64 KB và chia nhỏ batch streaming: Đặt giới hạn bản tin STOMP 64 KB để bảo vệ text buffer không bị tràn khi LLM sinh khối mã dài; phía server chủ động tách batch vượt ngưỡng nhưng vẫn bảo toàn mã hóa JSON UTF-8 cho ký tự tiếng Việt và tiếng Nhật, còn phía client áp guard giới hạn kích thước trước khi đẩy lên socket.",
+      "Cô lập đồng thời theo từng conversation và xử lý Tracking Race: Chuyển trạng thái streaming/busy trên web và JupyterLab từ biến toàn cục sang lưu theo từng conversationId để mở New Chat không làm đứt luồng đang chạy; ở backend, sửa race condition trong StreamingCompletionTrackingAspect bảo đảm cờ isDone và lịch sử hoàn tất nhất quán kể cả khi mất kết nối giữa chừng.",
+      "Tối ưu trải nghiệm render stream trên React và TypeScript: Thay vì re-render toàn bộ cây markdown mỗi lần nhận từng token rời rạc, frontend gom (batch) các mảnh STOMP và memoize nhánh render của các tin nhắn đã hoàn tất, kết hợp SWR và optimistic prepend giúp danh sách hội thoại ở sidebar giữ nguyên thứ tự ổn định khi refetch.",
+      "Phòng vệ đa lớp chống SQLi, XSS và Path Traversal: Tách dữ liệu khỏi cấu trúc truy vấn bằng bind parameter kết hợp regex whitelist cho định danh động; chuẩn hóa đường dẫn và kiểm tra tiền tố để chặn Path Traversal; escape đầu ra đúng ngữ cảnh chống XSS; bổ sung các detector phát hiện mẫu SQLi/XSS/Command Injection và sanitize lịch sử hội thoại do client gửi lên."
+    ],
+    "hardFollowUps": [
+      {
+        "question": "Tại sao không xác thực JWT lúc HTTP handshake ban đầu cho đơn giản mà phải chặn ở STOMP CONNECT? Và xử lý thế nào nếu JWT hết hạn giữa một kết nối WebSocket mở rất lâu?",
+        "answer": "API WebSocket chuẩn trên trình duyệt không cho phép gắn tùy biến header Authorization ở bước handshake; nếu nhét JWT lên query parameter thì token sẽ bị ghi lại trong access log của proxy, load balancer và lịch sử trình duyệt. Xác thực ở STOMP CONNECT cho phép truyền token sạch trong STOMP header. Với kết nối dài hơi khi JWT hết hạn, em kết hợp kiểm tra hạn token ở các frame SEND quan trọng hoặc chủ động đóng kênh với mã lỗi xác định để client chạy luồng refresh JWT (như em đã cài đặt cho JupyterLab extension) rồi tự reconnect và khôi phục lại phiên chat."
+      },
+      {
+        "question": "Khi chia nhỏ các batch streaming để nằm gọn dưới ngưỡng 64 KB, làm sao em đảm bảo không cắt đứt giữa chừng một ký tự tiếng Việt/Nhật đa byte hoặc làm vỡ khối code markdown?",
+        "answer": "Phía server không cắt thô trên mảng byte mà cắt trên đơn vị ký tự/code-point hợp lệ sau khi tính toán dung lượng UTF-8 dự kiến, và từng mảnh được đóng gói thành một khung JSON chuẩn xác bảo toàn ký tự non-ASCII. Vì STOMP chạy trên kết nối TCP bảo toàn thứ tự gói tin, phía frontend ghép tuần tự các mảnh vào bộ đệm chuỗi của đúng conversationId rồi mới đưa qua bước batch render markdown, nên cả ký tự đa byte lẫn cặp dấu mở-đóng khối code đều không bị hỏng."
+      },
+      {
+        "question": "Nhiều bạn hay nói dùng JPA/Hibernate là tự động hết SQL Injection. Theo kinh nghiệm làm thực tế của em thì nhận định đó sai ở đâu?",
+        "answer": "Nhận định đó sai ở những điểm mà ORM không tự bảo vệ được: bất kỳ truy vấn JPQL hay native SQL nào nối chuỗi trực tiếp với dữ liệu đầu vào, hoặc các thành phần cấu trúc không thể dùng bind parameter như tên cột trong ORDER BY, tên bảng hay tên schema tenant trong hệ multi-tenant đều vẫn có thể bị SQL Injection. Giải pháp đúng là luôn dùng prepared statement / parameter binding cho giá trị dữ liệu, kết hợp allowlist nghiêm ngặt cho mọi định danh động như cột sắp xếp hay tên schema."
+      }
+    ]
+  },
+  {
+    "id": "quapp-runtime",
+    "company": "Quapp Inc. (quapp.cloud)",
+    "period": "Mar 2025 – Oct 2026",
+    "role": "Software Engineer (Backend & Full-Stack)",
+    "headline": "Mở rộng runtime C & C++ qua 8 microservices & loại bỏ subprocess serialization overhead",
+    "tags": [
+      "C / C++",
+      "CPython C API",
+      "Qiskit C API",
+      "Microservices",
+      "Memory & Thread Safety",
+      "Docker / CMake"
+    ],
+    "star": {
+      "situation": "Quapp trước đó chỉ hỗ trợ Python, JavaScript và Q# trên 12 repo độc lập không có codegen. Khi cần hỗ trợ thêm C và C++, cách chạy cũ qua SubprocessBridge phải spawn tiến trình con và tuần tự hóa mạch sang văn bản OpenQASM qua pipe ở mỗi lần gọi, tốn chi phí serialization và dễ đổ oan lỗi code người dùng thành PLATFORM_ERROR.",
+      "task": "Em làm chủ việc mở rộng hỗ trợ C và C++ đồng bộ qua 8 microservices/thư viện độc lập, đồng thời thay thế subprocess bằng cầu nối chạy in-process có kiểm chứng tự động về thread safety và memory safety.",
+      "action": "Em triển khai xuyên suốt 8 repo theo đúng thứ tự phụ thuộc: cập nhật enum và runner trong qapp-common, thêm kiểm tra C/C++ bằng tree-sitter ở compliance guard (vá bẫy backend nuốt 400 khiến ngôn ngữ lạ lọt ngầm), dựng template CMake/vcpkg liên kết tĩnh cJSON ở sdk-templates, cập nhật backend Spring Boot, migration Liquibase, frontend và JupyterLab S3 extension. Ở lõi quapp-qiskit, em tự viết Native Qiskit Bridge (617 dòng) bằng CPython C API dạng duck-type thay thế SubprocessBridge, gọi trực tiếp hàm C/C++ và chuyển con trỏ QkCircuit sang Python. Em cưỡng chế kỷ luật GIL bằng PyGILState_Check tại 3 điểm, chuẩn hóa chuyển giao quyền sở hữu bộ nhớ kể cả khi có pending exception, đổi sang ném HandlerRuntimeError và viết bộ kiểm thử tự động 2 tầng dài 630 dòng (tầng stub C và tầng container thật).",
+      "result": "Đưa 2 ngôn ngữ mới (C và C++) vào chạy hoàn chỉnh qua 8 dịch vụ độc lập, loại bỏ hoàn toàn bước spawn subprocess và vòng tuần tự hóa OpenQASM trên đường thực thi native, với an toàn luồng và bộ nhớ được kiểm chứng tự động."
+    },
+    "techDeepDive": [
+      "Điều phối đồng bộ hợp đồng qua 8 repository không có codegen: Triển khai có kỷ luật từ thư viện dùng chung (qapp-common, quapp-qiskit) lên S3 template, compliance guard (tree-sitter), migration DB, Spring Boot backend, React frontend và JupyterLab S3 extension; xử lý nhiều lỗi ẩn xuyên tầng như backend nuốt lỗi 400 của guard, xung đột gói phụ thuộc và giới hạn Slurm HPC runner chỉ gọi handler.py.",
+      "CPython C Extension thay thế SubprocessBridge theo kiểu duck-type: Gọi trực tiếp hàm processing và post_processing đã biên dịch trong cùng tiến trình rồi chuyển con trỏ QkCircuit sang Python qua qk_circuit_to_python_full, giữ nguyên hoàn toàn chữ ký và hợp đồng lỗi để không cần sửa bất kỳ caller nào. Gói phân phối vẫn giữ ở dạng pure-Python wheel (py3-none-any) bằng cách đóng gói nguồn C để biên dịch trực tiếp trong function Docker image.",
+      "Cưỡng chế kỷ luật GIL và hợp đồng re-entrancy cho đa luồng: Mẫu hóa PyGILState_Check vào biến thread-local tại 3 mốc (trước gọi, trước chuyển đổi, sau chuyển đổi) và dừng cứng bằng Py_FatalError nếu vi phạm để tránh hỏng bộ nhớ interpreter âm thầm; dùng chỉ thị tiền xử lý từ chối bản dựng free-threaded (Py_GIL_DISABLED) ngay lúc compile; đồng thời quy định chặt handler phải re-entrant vì module dùng chung giữa các worker thread.",
+      "Chuyển giao quyền sở hữu bộ nhớ (ownership transfer) và an ninh ở tầng C: Trên đường thành công, quyền sở hữu QkCircuit chuyển sang đối tượng Python; trên đường lỗi khi handler để lại pending Python exception trước bước chuyển đổi, bridge chủ động phát hiện, xóa ngoại lệ tạm, giải phóng QkCircuit rồi ném lỗi sạch nhằm triệt tiêu cả memory leak lẫn double-free. Mọi chuỗi lỗi từ input_json đều đi qua chuỗi định dạng cố định chống format-string injection.",
+      "Phân định lỗi người dùng vs lỗi nền tảng và bộ kiểm thử tự động 2 tầng (630 dòng): Ném HandlerRuntimeError thay vì RuntimeError thường để bộ phân loại không gán lỗi của khách hàng thành PLATFORM_ERROR (đồng thời vá pin phiên bản qapp-common cũ từng gây ImportError fallback âm thầm). Tầng Stub biên dịch nguyên văn mã nguồn bridge thật với header giả lập để test lặp không leak, không double-free và giữ GIL; tầng Container kiểm thử với Qiskit C API thật và Aer simulator."
+    ],
+    "hardFollowUps": [
+      {
+        "question": "Tại sao khi phát hiện vi phạm GIL em lại chọn gọi Py_FatalError làm dừng tiến trình thay vì ném một Python exception cho sạch sẽ?",
+        "answer": "Vì bản thân việc khởi tạo hay thiết lập một Python exception bằng CPython C API như PyErr_SetString đòi hỏi thread hiện tại phải đang nắm giữ GIL. Nếu một handler C tự ý nhả GIL rồi trả về mà không lấy lại, bất kỳ lệnh gọi Python C API nào kế tiếp đều rơi vào trạng thái undefined behavior, dễ làm hỏng reference count hoặc gây lỗi bộ nhớ khó dò về sau. Fail-fast bằng Py_FatalError giúp phát hiện lỗi hợp đồng ngay lập tức trong phạm vi container thực thi thay vì để interpreter chạy tiếp trong trạng thái hỏng."
+      },
+      {
+        "question": "Khi không có công cụ sinh client tự động giữa 8 repo độc lập, em sắp xếp thứ tự release và phương án rollback ra sao để không làm lỗi hệ thống đang chạy?",
+        "answer": "Em triển khai theo thứ tự tương thích ngược từ dưới lên (bottom-up): trước tiên phát hành các thư viện PyPI (qapp-common trước rồi đến quapp-qiskit) và cập nhật luật phân tích C/C++ cho compliance guard để chặn sớm lỗi silent-pass; kế tiếp đồng bộ template mới lên S3 và chạy migration DB thêm dòng SDK version mới được khóa riêng cho C/C++; sau đó mới triển khai backend với logic định tuyến và cuối cùng mới mở tùy chọn ngôn ngữ trên giao diện web cùng JupyterLab. Nhờ giữ nguyên toàn bộ nhánh cũ cho Python/JS/Q#, nếu cần rollback chỉ việc thu hồi giao diện hoặc quay về phiên bản backend trước mà không phải đụng đến dữ liệu DB."
+      },
+      {
+        "question": "Chạy mã C/C++ của người dùng ngay trong tiến trình Python có đánh đổi gì so với mô hình subprocess cũ?",
+        "answer": "Đánh đổi lớn nhất là đánh mất ranh giới cách ly tiến trình (process isolation): nếu mã C/C++ do người dùng viết bị segmentation fault hoặc tràn bộ đệm, toàn bộ tiến trình worker Python sẽ dừng đột ngột thay vì chỉ kết thúc tiến trình con. Trong kiến trúc Quapp, mỗi tác vụ chạy hàm của khách vốn đã nằm trong container thực thi cô lập riêng, đi kèm bước kiểm tra tĩnh bằng tree-sitter và hợp đồng header chặt chẽ, nên việc chạy in-process trong phạm vi container đó là sự đánh đổi hợp lý để loại bỏ chi phí spawn tiến trình và tuần tự hóa OpenQASM mà vẫn bảo toàn cô lập giữa các khách hàng."
+      }
+    ]
+  },
+  {
+    "id": "astavet-checkout",
+    "company": "AstaVet (astavetshop.vn)",
+    "period": "Oct 2026 – Present",
+    "role": "Sole Full-Stack Developer",
+    "headline": "Luồng Checkout Bán Lẻ Chống Overselling, Chống Sửa Giá & Chống Trùng Đơn",
+    "tags": [
+      "Java 21",
+      "Spring Boot",
+      "SELECT FOR UPDATE",
+      "Idempotency",
+      "Transactional Outbox",
+      "PostgreSQL"
+    ],
+    "star": {
+      "situation": "Khi tự xây dựng và đưa vào chạy thực tế website bán lẻ astavetshop.vn (Java 21, Spring Boot, PostgreSQL, React), em phải giải quyết trọn vẹn các bài toán cốt lõi của luồng đặt hàng COD: tranh mua đơn vị tồn kho cuối cùng gây overselling, bấm đúp hoặc rớt mạng gửi lại gây trùng đơn, sửa giá hoặc dùng giá cũ từ trình duyệt, và rủi ro nghẽn giao dịch khi gửi mail SMTP.",
+      "task": "Em thiết kế luồng checkout giữ chặt các bất biến: tồn kho không bao giờ âm, giá do server quyết định, gửi lặp cùng khóa chỉ tạo 1 đơn và trả 409 nếu lệch nội dung, cùng cơ chế gửi email báo đơn đáng tin cậy tách khỏi DB transaction.",
+      "action": "Trong một transaction ở OrderServiceImpl, em khóa dòng giỏ hàng trước bằng SELECT FOR UPDATE, tra cứu đơn cũ theo cặp (cart_id, idempotency_key) kèm so sánh request hash (trùng thì trả đơn cũ không trừ kho lần hai, lệch payload thì trả HTTP 409). Với đơn mới, em sắp xếp product ID theo thứ tự UUID tăng dần rồi mới khóa dòng sản phẩm để triệt tiêu deadlock, khóa thêm coupon nếu có, tự tính lại toàn bộ tiền VND và đối chiếu quoteFingerprint (lệch trả 409 trước khi trừ kho). Sau đó hệ thống trừ tồn, tăng lượt dùng coupon, lưu bản chụp bất biến đơn hàng, xóa giỏ và ghi bản ghi thông báo vào bảng transactional outbox trong cùng một commit; worker nền dùng lease và retry giới hạn gửi email SMTP hoàn toàn độc lập.",
+      "result": "Luồng checkout và quản lý trạng thái đơn chạy ổn định trên astavetshop.vn, chặn triệt để overselling, sửa giá, trùng đơn và sai trạng thái (được kiểm chứng bằng test đa luồng CountDownLatch trên PostgreSQL thật), đồng thời đảm bảo email thông báo giao nhận tin cậy không giữ lock DB."
+    },
+    "techDeepDive": [
+      "Khóa dòng theo thứ tự UUID (SELECT FOR UPDATE) chống Overselling và Deadlock: Thay vì viết check-then-act dễ bán âm khi hai request cùng đọc tồn kho bằng 1, backend khóa dòng sản phẩm theo thứ tự UUID tăng dần trước khi kiểm tra và trừ tồn (kết hợp @Version và CHECK constraint tồn kho không âm ở DB). Thứ tự khóa toàn cục phá vỡ điều kiện circular wait, triệt tiêu deadlock khi hai khách cùng mua nhiều sản phẩm giao nhau.",
+      "Quote Fingerprinting chống sửa giá và báo giá lỗi thời: API giỏ hàng trả về một quoteFingerprint băm từ mã sản phẩm, tên, số lượng, đơn giá, coupon và phí vận chuyển; mọi trường giá/tổng tiền client tự chèn vào request đặt hàng đều bị từ chối. Khi checkout, sau khi đã khóa sản phẩm và coupon, server tính lại báo giá thực tế và đối chiếu fingerprint — nếu giá vừa thay đổi thì trả HTTP 409 trước khi động vào tồn kho.",
+      "Idempotency Key kết hợp Request Hash và xử lý mất phản hồi: Trình duyệt sinh idempotencyKey và lưu nguyên vẹn request body vào sessionStorage trước khi gửi POST; bảng đơn hàng gắn ràng buộc duy nhất trên (cart_id, idempotency_key). Gửi lại đúng payload (kể cả khi lần đầu đã commit xong và xóa giỏ nhưng mất mạng) sẽ trả HTTP 200 với đúng order ID cũ mà không trừ kho hay trừ coupon lần hai; tái sử dụng cùng key cho payload khác hash trả HTTP 409 Conflict.",
+      "State Machine tường minh và hoàn kho đúng một lần khi hủy đơn: Đơn hàng chỉ được đi theo cạnh hợp lệ PLACED -> CONFIRMED -> SHIPPED -> DELIVERED và chỉ hủy được từ PLACED hoặc CONFIRMED. Admin bắt buộc truyền expectedStatus; service khóa dòng đơn hàng, trả 409 nếu trạng thái cũ đã lệch và trả no-op nếu đã đạt trạng thái đích, nhờ vậy hai admin bấm hủy đồng thời chỉ hoàn tồn kho và ghi audit đúng một lần.",
+      "Transactional Outbox gửi mail SMTP tin cậy: Không gọi SMTP bên trong @Transactional để tránh giữ connection pool và row lock suốt thời gian chờ mạng. Đơn hàng cùng bản ghi notification_jobs (đính kèm snapshot tiêu đề và nội dung email) được commit nguyên tử trong cùng transaction; worker nền lấy việc theo cơ chế lease, thử lại có giới hạn trước khi đánh dấu DEAD, và cung cấp giao diện theo dõi sức khỏe cùng nút retry thủ công cho quản trị viên."
+    ],
+    "hardFollowUps": [
+      {
+        "question": "Tại sao em không giữ tồn kho (reserve stock) ngay lúc khách bấm Thêm vào giỏ hàng mà đợi tới lúc Checkout mới khóa và trừ?",
+        "answer": "Vì thêm vào giỏ chưa phải cam kết mua hàng; nếu giữ tồn ngay lúc thêm giỏ thì khách bỏ ngang hoặc bot có thể dễ dàng chiếm hết tồn kho ảo, buộc hệ thống phải xây thêm cơ chế giữ chỗ theo TTL và tác vụ hoàn tồn phức tạp. Với lưu lượng bán lẻ tiêu chuẩn của AstaVet, khóa dòng và trừ tồn ngay lúc checkout là thiết kế đơn giản và ít rủi ro nhất, chấp nhận đánh đổi là tồn kho có thể thay đổi lúc khách đang xem giỏ và được xử lý rõ ràng bằng HTTP 409. Nếu sau này có kịch bản Flash Sale hàng chục nghìn người tranh một SKU, em sẽ tách riêng luồng đó dùng Redis kết hợp Lua script chặn cửa, chia nhỏ (shard) dòng tồn kho và đẩy tạo đơn qua hàng đợi bất đồng bộ."
+      },
+      {
+        "question": "Khi admin hủy một đơn hàng, hệ thống có rollback lại transaction checkout cũ không? Còn lượt dùng coupon thì xử lý sao?",
+        "answer": "Không rollback được vì giao dịch checkout đã commit hoàn tất vào PostgreSQL. Hủy đơn là một transaction mới thực hiện hành động bù trừ (compensating transaction): khóa dòng đơn hàng, kiểm tra chuyển trạng thái hợp lệ từ PLACED hoặc CONFIRMED sang CANCELLED, khóa các dòng sản phẩm theo đúng thứ tự UUID để cộng trả tồn kho và ghi sự kiện audit mới. Riêng lượt sử dụng coupon hiện tại em cố tình không tự động hoàn lại khi hủy để tránh kẽ hở lạm dụng mã giảm giá; nếu nghiệp vụ sau này muốn cho tái sử dụng coupon khi hủy thì cần thiết kế luật bù trừ và kiểm thử riêng chứ không ngầm coi hủy đơn là rollback toàn bộ."
+      },
+      {
+        "question": "Nếu lượng đơn hàng trên AstaVet tăng gấp 20 lần và chạy nhiều instance backend song song, điểm nào trong thiết kế hiện tại sẽ nghẽn trước và em sẽ nâng cấp thế nào?",
+        "answer": "Có ba điểm cần nâng cấp theo thứ tự đo đạc: thứ nhất, session guest hiện nằm trong bộ nhớ JVM một instance nên khi chạy đa node phải chuyển sang Spring Session lưu trên Redis (hoặc sticky session) để đồng bộ giỏ hàng và CSRF; thứ hai, nếu xuất hiện một SKU siêu nóng thì SELECT FOR UPDATE trên cùng một dòng sẽ tuần tự hóa toàn bộ request gây chờ lock và cạn pool, lúc đó cần chuyển sang conditional UPDATE nguyên tử (WHERE stock >= qty) hoặc chia mảnh dòng tồn kho kèm tầng chặn Redis+Lua; thứ ba, ở worker đọc bảng outbox cần dùng SELECT FOR UPDATE SKIP LOCKED để nhiều instance cùng nhận và gửi email song song không dẫm chân lên nhau."
+      }
+    ]
+  },
+  {
+    "id": "astavet-fullstack-test",
+    "company": "AstaVet (astavetshop.vn)",
+    "period": "Oct 2026 – Present",
+    "role": "Sole Full-Stack Developer",
+    "headline": "Kiến trúc Full-Stack 14 REST Controllers, Bảo mật đa lớp, 135 Backend Tests + 58 Playwright E2E & Decoupled Migrations",
+    "tags": [
+      "Java 21 / Spring Boot",
+      "React / Vite",
+      "Spring Security & CSRF",
+      "Testcontainers / JUnit 5",
+      "Playwright E2E",
+      "Liquibase"
+    ],
+    "star": {
+      "situation": "Là lập trình viên duy nhất xây dựng toàn trình cho astavetshop.vn sau HTTPS, em phải phát triển trọn bộ nghiệp vụ bán lẻ từ danh mục, giỏ hàng, COD checkout, tài khoản, coupon, đánh giá đến báo cáo doanh thu, đồng thời đảm bảo kiến trúc sạch, bảo mật cao và không vỡ luồng cũ mỗi khi phát hành.",
+      "task": "Em cần xây dựng kiến trúc Full-Stack phân tầng chặt giữa Spring Boot, React và DB migration tách rời; khóa chặt bảo mật bằng Spring Security, CSRF và rate limiting; và dựng lưới kiểm thử tự động toàn diện từ database đến trình duyệt.",
+      "action": "Em chia backend thành 14 REST controllers tách biệt rõ DTO, immutable domain records và giữ kín JPA entity trong tầng repository. Em tách riêng repo astavet-migration chạy Liquibase độc lập trước khi bật app, còn production jar tắt Liquibase và chỉ validate schema. Về bảo mật, em bật Spring Security dùng session cookie HttpOnly/Secure/SameSite kèm CSRF cho mọi thao tác ghi và login/logout, mã hóa mật khẩu bcrypt, dùng auth_version thu hồi ngay các phiên cũ khi đổi mật khẩu, ẩn order recovery token trong URL fragment gửi qua X-Order-Token và đặt rate limiting hai tầng ở app lẫn Nginx. Em bảo chứng toàn bộ hành trình người mua và admin bằng 135 backend integration tests (JUnit 5, MockMvc, xác minh trên PostgreSQL thật/Testcontainers và H2, gồm test race CountDownLatch và kiểm đếm SQL chống N+1) kết hợp 58 Playwright E2E tests.",
+      "result": "Ra mắt ổn định sàn astavetshop.vn với 14 nhóm REST API và storefront React hoàn chỉnh, được bảo vệ bởi 135 backend tests cùng 58 Playwright E2E tests, quy trình migration tách rời an toàn và vận hành HTTPS tin cậy."
+    },
+    "techDeepDive": [
+      "Kiến trúc phân tầng sạch qua 14 REST Controllers và cô lập JPA Entity: Chia tách rõ trách nhiệm qua 14 controller (Shop, Account, AdminOrder, AdminProduct, AdminCoupon, OrderOperations, RevenueReport, Media, Password, Community, Business, Measurement, Seo, ProductPage); entity chỉ tồn tại ở tầng repository, loại bỏ triệt để nguy cơ mass assignment và LazyInitializationException ngoài ý muốn.",
+      "Tách rời DB Migrations (Decoupled Migrations) khỏi Runtime Backend: Toàn bộ 12 bản phát hành với 73 changeset Liquibase nằm ở repo astavet-migration riêng, chạy xong trước khi container backend khởi động; ứng dụng production không đóng gói file SQL hay quyền DDL mà chỉ chạy schema validation. Các thay đổi schema áp dụng kỹ thuật 3 bước (thêm cột nullable -> backfill -> bật NOT NULL) để tương thích ngược.",
+      "Phòng vệ bảo mật web thực chiến (Spring Security, CSRF, Auth Version, Rate Limiting): Kết hợp session cookie HttpOnly/Secure/SameSite=Lax với proxy cùng origin và CSRF token từ /api/v1/csrf; tăng auth_version trong DB khi đổi hoặc khôi phục mật khẩu để tự động đá các phiên cũ ở request kế tiếp; hash token reset bằng SHA-256 thay vì lưu raw secret; chặn spam bằng giới hạn tần suất hai tầng (in-process trả 429 kèm Retry-After và Nginx theo IP).",
+      "Kim tự tháp kiểm thử thực tế với 135 Backend Tests và 58 Playwright E2E Tests: Ngoài unit test công thức tiền tệ và state machine, bộ integration test chạy xuyên toàn bộ filter chain bảo mật bằng MockMvc, đối chiếu trên PostgreSQL thật/Testcontainers (vì H2 khác MVCC, row locking và partial index), dùng Executor cùng CountDownLatch tạo đua tranh thật cho tồn kho/coupon/cancel, đo số lượng SQL statement chống N+1 tái diễn, và kiểm chứng giao diện cùng luồng retry mạng trên trình duyệt thật bằng Playwright.",
+      "Trải nghiệm storefront, SEO động và vận hành triển khai HTTPS: React tổ chức tách theo từng màn hình, giữ dữ liệu pending checkout trong sessionStorage để phục hồi an toàn sau lỗi mạng; backend tự render Open Graph metadata đã escape HTML cho đường dẫn sản phẩm trước khi SPA tải giúp link chia sẻ Facebook hiển thị đúng; đóng gói Docker/Nginx/Northflank sau HTTPS với chính sách CSP chặt và tách biệt readiness/liveness."
+    ],
+    "hardFollowUps": [
+      {
+        "question": "Tại sao em tách Liquibase sang một repo và job chạy riêng thay vì bật sẵn trong Spring Boot để ứng dụng tự migrate mỗi lần khởi động?",
+        "answer": "Để ứng dụng tự chạy migration lúc startup sẽ nảy sinh ba rủi ro lớn ở production: khi chạy nhiều replica hoặc rolling update dễ bị tranh chấp DATABASECHANGELOGLOCK và làm kéo dài thời gian readiness probe; runtime service buộc phải giữ tài khoản DB có quyền DDL (CREATE/ALTER/DROP) vi phạm nguyên tắc quyền tối thiểu (least privilege); và khó kiểm soát trình tự triển khai nếu migration lỗi giữa chừng. Tách thành migration runner riêng giúp chạy và xác minh schema trước khi bật app, giữ artifact backend gọn sạch, trong khi bộ integration test vẫn nạp thẳng master changelog từ repo migration để đảm bảo test luôn khớp schema thật."
+      },
+      {
+        "question": "Vì sao em chọn Session Cookie + CSRF thay vì dùng JWT stateless cho website bán lẻ AstaVet?",
+        "answer": "Với ứng dụng web có frontend và backend phục vụ cùng origin phía sau Nginx proxy, Session Cookie thiết lập HttpOnly, Secure, SameSite=Lax đi kèm CSRF an toàn và gọn hơn JWT ở hai điểm: mã JavaScript trên trình duyệt không thể đọc session ID (tránh bị trộm token qua XSS như khi lưu JWT trong localStorage), và việc thu hồi phiên ngay lập tức khi khách đổi mật khẩu được giải quyết rất gọn bằng cột auth_version phía server mà không cần xây thêm danh sách đen (JWT blacklist). Trade-off là khi mở rộng lên nhiều instance backend sẽ cần chuyển session store sang Redis thay vì lưu trong bộ nhớ JVM."
+      },
+      {
+        "question": "Em đã chạy test nhanh trên H2 chế độ PostgreSQL rồi, vậy chạy thêm integration test trên PostgreSQL thật (Testcontainers / DB dùng một lần) mang lại giá trị gì khác biệt?",
+        "answer": "H2 ở chế độ PostgreSQL chỉ tương thích một phần cú pháp, còn các cơ chế cốt lõi quyết định đúng-sai của backend như MVCC snapshot, hành vi khóa dòng SELECT FOR UPDATE khi tranh chấp đồng thời, partial unique index và kế hoạch thực thi truy vấn đều khác PostgreSQL thật. Em từng thấy nhiều lỗi chỉ lộ ra khi chạy trên engine thật; vì vậy H2 chỉ đóng vai trò vòng phản hồi nhanh trong lúc phát triển, còn mọi bài kiểm thử concurrency về tồn kho, idempotency, coupon và nâng cấp Liquibase đều phải xác minh trên PostgreSQL thật."
+      }
+    ]
+  },
+  {
+    "id": "fpt-behavioral",
+    "company": "FPT Software & Behavioral Strategy",
+    "period": "Jun 2024 – Aug 2024 · 2 YOE Profile",
+    "role": "Backend Intern (Java) -> Mid-Level Java Engineer",
+    "headline": "Nền tảng FPT Software Intern, Định vị Chuyển Việc & Chiến Thuật Ứng Xử Trung Thực (2 YOE)",
+    "tags": [
+      "FPT Software",
+      "Behavioral / STAR",
+      "Career Positioning",
+      "Code Review",
+      "Honesty & Reasoning",
+      "2 YOE Profile"
+    ],
+    "star": {
+      "situation": "Em khởi đầu bằng kỳ thực tập Backend Java tại FPT Software (06–08/2024), xây dựng REST API phân tầng với Spring Boot và viết unit test JUnit 5/Mockito cho hệ thống enterprise nội bộ. Sau gần 2 năm làm sâu hệ thống SaaS 12 microservices tại Quapp Inc. và tự ra mắt sàn bán lẻ thật astavetshop.vn, em đang tìm môi trường Product bán lẻ hoặc khối kỹ thuật quy mô lớn như FPT.",
+      "task": "Em cần định vị rõ giá trị thực chiến ở mốc 2 YOE sẵn sàng đi làm ngay, làm rõ động lực chuyển việc, chứng minh năng lực phối hợp nhóm, và giữ kỷ luật trả lời trung thực có suy luận khi gặp câu hỏi thuật toán hoặc kiến thức chưa làm production.",
+      "action": "Khi phỏng vấn, em luôn gắn kinh nghiệm với bài toán thật của công ty ứng tuyển — dịch metering billing sang đối soát doanh thu, multi-tenant sang multi-store và state machine sang vòng đời đơn hàng — đồng thời chứng minh bằng chính AstaVet. Em nêu rõ ranh giới sở hữu trong team, chia sẻ checklist review hơn 200 MR (biên transaction, N+1, tương thích ngược API, thread-safety), và tuyệt đối không bịa đặt: gặp công nghệ chưa chạy production như Kafka/Oracle hay bài thuật toán khó, em thừa nhận thẳng rồi trình bày nguyên lý nền hoặc lời giải brute-force kèm Big-O trước khi tối ưu.",
+      "result": "Khẳng định hồ sơ đáng tin cậy của một kỹ sư Java 2 YOE thực chiến, trung thực, nắm sâu Spring, Hibernate, PostgreSQL và concurrency, sẵn sàng nhận việc ngay và hòa nhập nhanh vào các hệ thống chịu tải cao hơn."
+    },
+    "techDeepDive": [
+      "Cầu nối chuyển dịch domain từ Cloud SaaS sang Bán lẻ và Enterprise: Kinh nghiệm làm usage metering/quota tương đồng với đối soát doanh thu và hạn mức khuyến mãi; kiến trúc multi-tenant tương đồng với mô hình đa cửa hàng/chi nhánh; tích hợp Stripe webhook và failover LLM tương đồng với tích hợp cổng thanh toán và đơn vị vận chuyển.",
+      "Kỷ luật Code Review và cộng tác nhóm: Khi review code cho đồng đội, em ưu tiên soi các lỗi gây hậu quả production thay vì tiểu tiết hình thức: ranh giới @Transactional (gọi HTTP bên trong transaction hoặc self-invocation), nguy cơ N+1 query, tính tương thích ngược của DTO khi nhiều client không cập nhật cùng lúc, và độ an toàn luồng của Spring singleton bean.",
+      "Sử dụng công cụ AI có phán đoán kỹ thuật độc lập: Tận dụng AI để tăng tốc đọc hiểu codebase rộng, khoanh vùng giả thuyết lỗi và rà soát diff trước khi tạo MR, nhưng luôn tự chịu trách nhiệm về thiết kế, phân tích trade-off và bắt buộc chứng minh mọi thay đổi bằng failing regression test cùng số liệu thực tế.",
+      "Nguyên tắc ứng xử trung thực và suy luận có cơ sở trước câu hỏi khó: Tuyệt đối không bịa đặt hoặc trả lời thuộc lòng nông cạn; nói rõ điểm nào chưa làm production và điểm nào đang suy luận dựa trên nguyên lý nền (ví dụ hiểu partition ordering, at-least-once và idempotent consumer của Kafka từ kinh nghiệm outbox/SQS). Với câu thuật toán, luôn giữ chắc 4 mẫu cơ bản (HashMap, Two Pointers/Sliding Window, Stack, Heap), trình bày brute-force và Big-O trước rồi tối ưu từng bước.",
+      "Minh bạch hồ sơ và mốc thời gian công tác: Thống nhất rõ các cột mốc từ FPT Software Intern (06–08/2024), Quapp Inc. (03/2025–10/2026, phát triển qua đối tác CITYNOW), đến dự án production AstaVet (10/2026–nay), năng lực đọc viết tài liệu kỹ thuật tiếng Anh tốt (TOEIC 830) và trạng thái sẵn sàng nhận việc ngay."
+    ],
+    "hardFollowUps": [
+      {
+        "question": "Tại sao em muốn chuyển việc sau thời gian làm ở Quapp, và vì sao em chọn môi trường Product bán lẻ hoặc quay lại khối FPT?",
+        "answer": "Tại Quapp em học được rất nhiều khi làm chủ end-to-end từ tối ưu PostgreSQL, gỡ lỗi Hibernate/Spring phức tạp đến AI và WebSocket trên 12 microservices. Ở bước tiếp theo, em muốn gắn bó với sản phẩm có lượng người dùng và độ phức tạp nghiệp vụ lớn ngay tại thị trường Việt Nam như thương mại điện tử, bán lẻ hoặc hệ thống doanh nghiệp quy mô lớn tại FPT — nơi em từng có trải nghiệm thực tập rất tốt và hợp với văn hóa làm việc bài bản. Quá trình tự xây dựng astavetshop.vn cũng khẳng định em rất hứng thú với bài toán đơn hàng, tồn kho và tối ưu trải nghiệm khách hàng thật."
+      },
+      {
+        "question": "Điểm yếu lớn nhất về mặt kỹ thuật của em hiện tại là gì, và em đang bù đắp nó như thế nào?",
+        "answer": "Em nhìn nhận thẳng hai điểm cần cải thiện: thứ nhất, hệ thống em từng làm rất chặt về tính đúng đắn dữ liệu, tiền tệ và multi-tenant nhưng chưa trải qua lưu lượng hàng chục nghìn request mỗi giây như các đợt flash sale bán lẻ lớn; em đang chủ động bù đắp bằng việc đào sâu kiến trúc chịu tải (Redis+Lua, sharding tồn kho, outbox, JVM/GC) và tự viết bài test đua tranh concurrency thật trên AstaVet. Thứ hai, thế mạnh của em là kỹ sư hệ thống thực chiến hơn là giải đố thuật toán nặng dạng thi đấu, nên em duy trì luyện đều các mẫu cấu trúc dữ liệu cốt lõi và cơ chế Java Collections (như HashMap internals, Big-O) để luôn giải quyết bài toán một cách có hệ thống."
+      },
+      {
+        "question": "Nếu vào dự án gặp công nghệ em chưa từng chạy production như Kafka hay Oracle DB, hoặc gặp một bài toán tối ưu chưa biết ngay đáp án, em sẽ xử lý thế nào?",
+        "answer": "Trong phỏng vấn lẫn công việc, em luôn trung thực nói rõ phần nào mình chưa làm production để team có kỳ vọng chính xác, sau đó dùng kiến thức nền để suy luận có cơ sở — ví dụ đối chiếu từ cơ chế transactional outbox và message queue sang cách đảm bảo thứ tự theo partition và idempotent consumer của Kafka, hay đối chiếu khác biệt về MVCC và locking giữa PostgreSQL với Oracle. Khi bắt tay vào làm, em sẽ dựng môi trường cục bộ tái hiện hành vi thật thay vì đoán mò trên môi trường chung, đọc kỹ tài liệu vận hành của nhóm và chủ động xin các anh chị senior góp ý sớm ở những MR đầu tiên."
+      }
+    ]
+  }
+]

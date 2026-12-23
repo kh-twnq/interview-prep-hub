@@ -4,12 +4,14 @@ import quizzesCoreRaw from './quizzesCore.json';
 import companyPacksRaw from './companyPacks.json';
 import cvVaultRaw from './cvVault.json';
 import recallKeysRaw from './recallKeys.json';
+import lessonGuidesRaw from './lessonGuides.json';
 import type {
   CompanyInterviewPack,
   ComparisonItem,
   ConceptItem,
   CvStoryCard,
   KnowledgeTrack,
+  LessonGuide,
   Level,
   QuizQuestion,
   RecallKey,
@@ -34,6 +36,7 @@ export interface FlashcardItem {
 const sheetTracks = sheetTracksRaw as KnowledgeTrack[];
 const extraTracks = extraTracksRaw as KnowledgeTrack[];
 const recallKeyMap = recallKeysRaw as Record<string, RecallKey[]>;
+const lessonGuideMap = lessonGuidesRaw as Record<string, LessonGuide>;
 
 export const ALL_TRACKS: KnowledgeTrack[] = [...sheetTracks, ...extraTracks]
   .map((track) => ({
@@ -41,6 +44,7 @@ export const ALL_TRACKS: KnowledgeTrack[] = [...sheetTracks, ...extraTracks]
     concepts: track.concepts.map((c) => ({
       ...c,
       recallKeys: recallKeyMap[c.id] || c.recallKeys,
+      guide: lessonGuideMap[c.id] || c.guide,
     })),
   }))
   .sort((a, b) => a.order - b.order);
@@ -66,11 +70,13 @@ export const ALL_FLASHCARDS: FlashcardItem[] = [
         moduleName: c.moduleName,
         level: c.level,
         question: c.title,
-        essence: c.essence,
-        mechanism: c.mechanism,
-        traps: c.traps,
-        interviewTip: c.interviewTip,
-        codeSnippet: c.codeSnippet,
+        essence: c.guide?.whatIsIt || c.essence,
+        mechanism: c.guide
+          ? c.guide.howItWorks.map((s) => `${s.title}: ${s.detail}`)
+          : c.mechanism,
+        traps: c.guide?.pitfalls || c.traps,
+        interviewTip: c.guide?.analogy || c.interviewTip,
+        codeSnippet: c.guide?.codeExample.afterCode || c.codeSnippet,
         kind: 'concept',
       }),
     ),

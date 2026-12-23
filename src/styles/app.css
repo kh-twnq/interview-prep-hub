@@ -710,12 +710,215 @@ button {
   border-style: dashed;
 }
 
+/* Editorial Docs / Blog Reader */
+.doc-article {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 34px;
+  box-shadow: var(--shadow-sm);
+}
+
+.doc-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-subtle);
+  margin-bottom: 10px;
+}
+
+.doc-lead {
+  font-size: 16.5px;
+  line-height: 1.72;
+  color: var(--text);
+  font-weight: 500;
+  margin: 12px 0 0;
+  max-width: 760px;
+}
+
+.doc-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 12px 0 18px;
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.doc-toc-btn {
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 0.14s ease;
+}
+
+.doc-toc-btn:hover {
+  border-color: var(--primary-border);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.doc-section {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+  max-width: 820px;
+}
+
+.doc-section:last-of-type {
+  border-bottom: none;
+}
+
+.doc-h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+  color: var(--text);
+}
+
+.doc-p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.78;
+  color: var(--text);
+}
+
+.analogy-box {
+  background: linear-gradient(135deg, var(--amber-soft), var(--surface-2));
+  border: 1px solid var(--amber-border);
+  border-left: 4px solid var(--amber);
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+
+.doc-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.doc-step {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.doc-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 99px;
+  background: var(--primary-soft);
+  border: 1.5px solid var(--primary-border);
+  color: var(--primary);
+  font-size: 12.5px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.doc-step-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+
+.doc-step-detail {
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--text-muted);
+}
+
+.code-panel {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--code-bg);
+}
+
+.code-panel-header {
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.code-panel-header.bad {
+  background: rgba(225, 29, 72, 0.18);
+  color: #fda4af;
+}
+
+.code-panel-header.good {
+  background: rgba(5, 150, 105, 0.2);
+  color: #6ee7b7;
+}
+
+.code-panel pre {
+  margin: 0;
+  padding: 14px 16px;
+  color: var(--code-fg);
+  font-size: 12.8px;
+  line-height: 1.62;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.code-walkthrough {
+  margin-top: 12px;
+  padding: 13px 16px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 14.2px;
+  line-height: 1.7;
+  color: var(--text);
+}
+
+.ref-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  transition: all 0.14s ease;
+}
+
+.ref-card:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
 /* Responsive */
 @media (max-width: 1080px) {
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lesson-layout { grid-template-columns: 1fr; }
   .lesson-rail { position: static; max-height: 300px; }
+  .doc-article { padding: 20px 18px; }
 }
 
 @media (max-width: 820px) {

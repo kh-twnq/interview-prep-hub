@@ -5,6 +5,38 @@ export interface RecallKey {
   aliases: string[];
 }
 
+export interface LessonStep {
+  title: string;
+  detail: string;
+}
+
+export interface LessonCodeExample {
+  title: string;
+  lang: string;
+  beforeLabel?: string;
+  beforeCode?: string;
+  afterLabel?: string;
+  afterCode: string;
+  walkthrough: string;
+}
+
+export interface LessonReference {
+  title: string;
+  url: string;
+  source: string;
+}
+
+export interface LessonGuide {
+  whatIsIt: string;
+  problem: string;
+  analogy: string;
+  howItWorks: LessonStep[];
+  codeExample: LessonCodeExample;
+  whenToUse: string[];
+  pitfalls: string[];
+  references: LessonReference[];
+}
+
 export interface ConceptItem {
   id: string;
   trackId: string;
@@ -21,6 +53,7 @@ export interface ConceptItem {
   diagramId?: string;
   tags: string[];
   recallKeys?: RecallKey[];
+  guide?: LessonGuide;
 }
 
 export interface ComparisonItem {

@@ -17,7 +17,7 @@ export interface LessonCodeExample {
   beforeCode?: string;
   afterLabel?: string;
   afterCode: string;
-  walkthrough: string;
+  walkthrough?: string;
 }
 
 export interface LessonReference {
@@ -29,10 +29,10 @@ export interface LessonReference {
 export interface LessonGuide {
   whatIsIt: string;
   problem: string;
-  analogy: string;
+  analogy?: string;
   howItWorks: LessonStep[];
   codeExample: LessonCodeExample;
-  whenToUse: string[];
+  whenToUse?: string[];
   pitfalls: string[];
   references: LessonReference[];
 }

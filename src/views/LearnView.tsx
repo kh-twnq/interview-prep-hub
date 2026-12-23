@@ -4,26 +4,21 @@ import {
   ArrowLeft,
   ArrowRight,
   Award,
-  BookMarked,
   BookOpen,
   CheckCircle2,
   ChevronRight,
   ClipboardCheck,
-  Clock,
   Code2,
   ExternalLink,
   Eye,
   EyeOff,
   GitCompare,
-  HelpCircle,
   KeyRound,
   Layers,
-  Lightbulb,
   ListChecks,
   Lock,
   Network,
   PlayCircle,
-  Sparkles,
   Trophy,
   Unlock,
   XCircle,
@@ -169,11 +164,6 @@ export const LearnView: React.FC<LearnViewProps> = ({
     ? isLessonUnlocked(ALL_TRACKS, currentTrack, lessonIdx + 1, state)
     : false;
 
-  const scrollToSec = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
   const handleSelectTrack = (trackId: string) => {
     const idx = ALL_TRACKS.findIndex((t) => t.id === trackId);
     if (!isTrackUnlocked(ALL_TRACKS, trackId, state)) {
@@ -239,10 +229,10 @@ export const LearnView: React.FC<LearnViewProps> = ({
       >
         <div>
           <h1 className="page-title" style={{ fontSize: 22 }}>
-            Học Từng Bài Theo Phong Cách Docs &amp; Blog
+            Học Từng Bài Trọng Tâm
           </h1>
           <p className="page-subtitle" style={{ fontSize: 13 }}>
-            Đọc hiểu từ bài toán thực tế → ví von dễ nhớ → cơ chế từng bước → code thật → tự viết lại Key để mở bài tiếp theo
+            Đọc gọn trong 30 giây → Che bài &amp; viết lại Key để mở bài tiếp theo
           </p>
         </div>
 
@@ -498,38 +488,35 @@ export const LearnView: React.FC<LearnViewProps> = ({
 
           {/* Right Stage: Blog/Docs Article OR Key Recall Test */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
-            {/* PHASE 1: CLEAN BLOG / DOCS ARTICLE */}
+            {/* PHASE 1: COMPACT 30-SECOND LESSON */}
             {phase === 'study' && (
-              <article className="doc-article">
-                {/* Clean Breadcrumb + Mode Button */}
+              <article className="doc-article" style={{ padding: '24px 28px' }}>
+                {/* Clean Breadcrumb */}
                 <div
                   style={{
                     display: 'flex',
                     flexWrap: 'wrap',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    gap: 10,
-                    marginBottom: 10,
+                    gap: 8,
+                    marginBottom: 8,
                   }}
                 >
                   <div className="doc-breadcrumb" style={{ marginBottom: 0 }}>
                     <span style={{ color: 'var(--text)', fontWeight: 600 }}>
                       Chặng {currentTrack.order}: {currentTrack.shortTitle}
                     </span>
-                    <ChevronRight size={14} />
+                    <ChevronRight size={13} />
                     <span>{currentLesson.moduleName}</span>
-                    <ChevronRight size={14} />
+                    <ChevronRight size={13} />
                     <span>
-                      Bài {lessonIdx + 1} / {currentTrack.concepts.length}
+                      Bài {lessonIdx + 1}/{currentTrack.concepts.length}
                     </span>
                   </div>
 
                   <div className="chip-row">
                     <span className={`pill ${LEVEL_META[currentLesson.level].pillClass}`}>
                       {LEVEL_META[currentLesson.level].label}
-                    </span>
-                    <span className="pill">
-                      <Clock size={11} /> ~2 phút đọc
                     </span>
                     {passedThisLesson && (
                       <span className="pill pill-basic">
@@ -539,115 +526,87 @@ export const LearnView: React.FC<LearnViewProps> = ({
                   </div>
                 </div>
 
-                {/* Big Title + Crystal-Clear "Đây là cái gì?" Lead */}
-                <h2 style={{ margin: '6px 0 0', fontSize: 28, fontWeight: 800, letterSpacing: '-0.4px', lineHeight: 1.24 }}>
+                {/* Title */}
+                <h2 style={{ margin: '4px 0 12px', fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.25 }}>
                   {currentLesson.title}
                 </h2>
-                <p className="doc-lead">{guide ? guide.whatIsIt : currentLesson.essence}</p>
-
-                {/* Mini Jump TOC */}
-                {guide && (
-                  <nav className="doc-toc" aria-label="Mục lục bài viết">
-                    <button className="doc-toc-btn" onClick={() => scrollToSec('sec-problem')}>
-                      1. Tại sao cần?
-                    </button>
-                    <button className="doc-toc-btn" onClick={() => scrollToSec('sec-analogy')}>
-                      2. Hình dung nhanh
-                    </button>
-                    <button className="doc-toc-btn" onClick={() => scrollToSec('sec-steps')}>
-                      3. Cơ chế từng bước
-                    </button>
-                    <button className="doc-toc-btn" onClick={() => scrollToSec('sec-code')}>
-                      4. Ví dụ Code thật
-                    </button>
-                    <button className="doc-toc-btn" onClick={() => scrollToSec('sec-pitfalls')}>
-                      5. Khi nào dùng &amp; Bẫy
-                    </button>
-                    {guide.references.length > 0 && (
-                      <button className="doc-toc-btn" onClick={() => scrollToSec('sec-refs')}>
-                        6. Tài liệu gốc
-                      </button>
-                    )}
-                  </nav>
-                )}
 
                 {guide ? (
                   <>
-                    {/* 1. Problem — Why does this exist? */}
-                    <section id="sec-problem" className="doc-section">
-                      <h3 className="doc-h3">
-                        <HelpCircle size={17} color="var(--text-subtle)" />
-                        1. Bài toán thực tế — Tại sao cần kiến thức này?
-                      </h3>
-                      <p className="doc-p">{guide.problem}</p>
-                    </section>
-
-                    {/* 2. Analogy — 5-second mental model */}
-                    <section id="sec-analogy" className="doc-section">
-                      <div className="analogy-box">
-                        <h3 className="doc-h3" style={{ marginBottom: 6 }}>
-                          <Lightbulb size={17} color="var(--text-subtle)" />
-                          2. Hình dung đời thường (đọc 5 giây là nhớ)
-                        </h3>
-                        <p className="doc-p" style={{ fontWeight: 500 }}>
-                          {guide.analogy}
-                        </p>
+                    {/* 2-Line Instant Summary: What + Why */}
+                    <div
+                      style={{
+                        padding: '13px 16px',
+                        borderRadius: 9,
+                        background: 'var(--surface-2)',
+                        border: '1px solid var(--border)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 6,
+                      }}
+                    >
+                      <div style={{ fontSize: 14.5, lineHeight: 1.6 }}>
+                        <strong>Là gì:</strong> {guide.whatIsIt}
                       </div>
-                    </section>
+                      <div style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--text-muted)' }}>
+                        <strong style={{ color: 'var(--text)' }}>Tại sao cần:</strong> {guide.problem}
+                      </div>
+                    </div>
 
-                    {/* 3. Step-by-step How It Works + Inline Diagram */}
-                    <section id="sec-steps" className="doc-section">
+                    {/* 3 Core Points */}
+                    <section className="doc-section">
                       <h3 className="doc-h3">
-                        <ListChecks size={17} color="var(--text-subtle)" />
-                        3. Nó hoạt động từng bước như thế nào?
+                        <ListChecks size={15} color="var(--text-subtle)" />
+                        Ý cốt lõi cần nắm
                       </h3>
-                      <div className="doc-timeline">
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                         {guide.howItWorks.map((step, sIdx) => (
-                          <div key={sIdx} className="doc-step">
-                            <div className="doc-step-num">{sIdx + 1}</div>
-                            <div style={{ flex: 1 }}>
-                              <div className="doc-step-title">{step.title}</div>
-                              <div className="doc-step-detail">{step.detail}</div>
-                            </div>
+                          <div key={sIdx} style={{ display: 'flex', gap: 10, alignItems: 'baseline', fontSize: 14.3, lineHeight: 1.6 }}>
+                            <span style={{ fontWeight: 700, color: 'var(--text-subtle)', fontSize: 12.5, minWidth: 16 }}>
+                              {sIdx + 1}.
+                            </span>
+                            <span>
+                              <strong>{step.title}:</strong> {step.detail}
+                            </span>
                           </div>
                         ))}
                       </div>
                       {currentLesson.diagramId && (
-                        <div style={{ marginTop: 18 }}>
+                        <div style={{ marginTop: 14 }}>
                           <VisualDiagram id={currentLesson.diagramId} />
                         </div>
                       )}
                     </section>
 
-                    {/* 4. Real Code Example (Before vs After + Walkthrough) */}
-                    <section id="sec-code" className="doc-section">
+                    {/* Compact Code Example (Side-by-side when Before/After exists) */}
+                    <section className="doc-section">
                       <div
                         style={{
                           display: 'flex',
                           flexWrap: 'wrap',
                           justifyContent: 'space-between',
                           alignItems: 'center',
-                          gap: 10,
-                          marginBottom: 12,
+                          gap: 8,
+                          marginBottom: 10,
                         }}
                       >
                         <h3 className="doc-h3" style={{ marginBottom: 0 }}>
-                          <Code2 size={17} color="var(--text-subtle)" />
-                          4. {guide.codeExample.title}
+                          <Code2 size={15} color="var(--text-subtle)" />
+                          {guide.codeExample.title}
                         </h3>
                         {guide.codeExample.beforeCode && (
                           <div className="chip-row">
                             {(
                               [
-                                ['both', 'Xem cả 2'],
-                                ['before', 'Cách dễ lỗi'],
-                                ['after', 'Cách chuẩn'],
+                                ['both', 'Song song'],
+                                ['before', 'Sai / Cũ'],
+                                ['after', 'Chuẩn'],
                               ] as const
                             ).map(([tab, label]) => (
                               <button
                                 key={tab}
                                 className={`chip ${codeTab === tab ? 'active' : ''}`}
-                                style={{ fontSize: 11.5, padding: '4px 10px' }}
+                                style={{ fontSize: 11.5, padding: '3px 9px' }}
                                 onClick={() => setCodeTab(tab)}
                               >
                                 {label}
@@ -657,12 +616,12 @@ export const LearnView: React.FC<LearnViewProps> = ({
                         )}
                       </div>
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      <div className={guide.codeExample.beforeCode && codeTab === 'both' ? 'code-grid-2' : ''}>
                         {guide.codeExample.beforeCode && (codeTab === 'both' || codeTab === 'before') && (
                           <div className="code-panel">
                             <div className="code-panel-header bad">
-                              <span>{guide.codeExample.beforeLabel || 'Cách cũ / dễ gây lỗi'}</span>
-                              <span style={{ opacity: 0.75 }}>{guide.codeExample.lang}</span>
+                              <span>{guide.codeExample.beforeLabel || 'Sai / Cũ'}</span>
+                              <span style={{ opacity: 0.7 }}>{guide.codeExample.lang}</span>
                             </div>
                             <pre>
                               <code>{guide.codeExample.beforeCode}</code>
@@ -673,8 +632,8 @@ export const LearnView: React.FC<LearnViewProps> = ({
                         {(codeTab === 'both' || codeTab === 'after' || !guide.codeExample.beforeCode) && (
                           <div className="code-panel">
                             <div className="code-panel-header good">
-                              <span>{guide.codeExample.afterLabel || 'Cách viết chuẩn thực tế'}</span>
-                              <span style={{ opacity: 0.75 }}>{guide.codeExample.lang}</span>
+                              <span>{guide.codeExample.afterLabel || 'Chuẩn'}</span>
+                              <span style={{ opacity: 0.7 }}>{guide.codeExample.lang}</span>
                             </div>
                             <pre>
                               <code>{guide.codeExample.afterCode}</code>
@@ -682,137 +641,80 @@ export const LearnView: React.FC<LearnViewProps> = ({
                           </div>
                         )}
                       </div>
-
-                      <div className="code-walkthrough">
-                        <strong>Giải thích đoạn code trên:</strong> {guide.codeExample.walkthrough}
-                      </div>
                     </section>
 
-                    {/* 5. When To Use & Common Pitfalls */}
-                    <section id="sec-pitfalls" className="doc-section">
-                      <h3 className="doc-h3">
-                        <Sparkles size={17} color="var(--text-subtle)" />
-                        5. Khi nào dùng trong dự án thật &amp; Lỗi hay gặp
-                      </h3>
-                      <div className="grid-2" style={{ marginTop: 12 }}>
-                        <div className="tip-box" style={{ marginTop: 0 }}>
-                          <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--emerald)', marginBottom: 8 }}>
-                            Khi nào nên dùng
+                    {/* Pitfalls — Razor Sharp */}
+                    {guide.pitfalls.length > 0 && (
+                      <section className="doc-section" style={{ paddingBottom: 14 }}>
+                        <div className="trap-box" style={{ marginTop: 0, padding: '11px 15px' }}>
+                          <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--rose)', marginBottom: 6 }}>
+                            Bẫy hay gặp khi phỏng vấn
                           </div>
-                          <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 7 }}>
-                            {guide.whenToUse.map((item, i) => (
-                              <li key={i} style={{ fontSize: 14, lineHeight: 1.62 }}>
-                                {item}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        <div className="trap-box" style={{ marginTop: 0 }}>
-                          <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--rose)', marginBottom: 8 }}>
-                            Lỗi &amp; hiểu nhầm cần tránh
-                          </div>
-                          <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 7 }}>
+                          <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
                             {guide.pitfalls.map((item, i) => (
-                              <li key={i} style={{ fontSize: 14, lineHeight: 1.62 }}>
+                              <li key={i} style={{ fontSize: 13.8, lineHeight: 1.58 }}>
                                 {item}
                               </li>
                             ))}
                           </ul>
-                        </div>
-                      </div>
-                    </section>
-
-                    {/* 6. Official Docs & Blog References */}
-                    {guide.references.length > 0 && (
-                      <section id="sec-refs" className="doc-section">
-                        <h3 className="doc-h3">
-                          <BookMarked size={17} color="var(--text-subtle)" />
-                          6. Đọc sâu thêm từ tài liệu gốc
-                        </h3>
-                        <div className="chip-row" style={{ marginTop: 8 }}>
-                          {guide.references.map((ref, idx) => (
-                            <a
-                              key={idx}
-                              href={ref.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="ref-card"
-                            >
-                              <span className="pill pill-primary">{ref.source}</span>
-                              <span>{ref.title}</span>
-                              <ExternalLink size={14} />
-                            </a>
-                          ))}
                         </div>
                       </section>
                     )}
+
+                    {/* Compact Docs Links Row */}
+                    {guide.references.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingTop: 4 }}>
+                        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-subtle)' }}>Đọc thêm:</span>
+                        {guide.references.map((ref, idx) => (
+                          <a
+                            key={idx}
+                            href={ref.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="ref-card"
+                            style={{ padding: '4px 10px', fontSize: 12 }}
+                          >
+                            <span>{ref.source} · {ref.title}</span>
+                            <ExternalLink size={12} />
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </>
                 ) : (
-                  /* Graceful fallback if a concept ever lacks guide */
                   <section className="doc-section">
-                    <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      {currentLesson.mechanism.map((m, i) => (
-                        <li key={i} style={{ fontSize: 14.8, lineHeight: 1.7 }}>
-                          {m}
-                        </li>
-                      ))}
-                    </ul>
+                    <p className="doc-p">{currentLesson.essence}</p>
                     {currentLesson.diagramId && <VisualDiagram id={currentLesson.diagramId} />}
                   </section>
                 )}
 
-                {/* Ready for Step 2: Key Recall Unlock Strip */}
+                {/* Compact Step 2 Action Bar */}
                 <div
                   style={{
-                    marginTop: 22,
-                    padding: '18px 20px',
-                    borderRadius: 14,
+                    marginTop: 18,
+                    padding: '14px 16px',
+                    borderRadius: 10,
                     background: 'var(--surface-2)',
-                    border: '1px solid var(--border-strong)',
+                    border: '1px solid var(--border)',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 12,
+                    gap: 10,
                   }}
                 >
-                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                    <div>
-                      <div style={{ fontSize: 15, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 7 }}>
-                        <KeyRound size={16} color="var(--text)" />
-                        Sẵn sàng kiểm tra để mở khóa {hasNextLesson ? `Bài ${lessonIdx + 2}` : 'Test Chặng'}?
-                      </div>
-                      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
-                        Bấm sang Bước 2 để che bài viết và tự viết lại tối thiểu{' '}
-                        <strong>
-                          {requiredKeyCount}/{currentKeys.length} ý cốt lõi
-                        </strong>{' '}
-                        bằng chính lời của bạn.
-                      </div>
-                    </div>
-
-                    <button
-                      className="btn btn-sm"
-                      onClick={() => setShowKeysPreview((v) => !v)}
-                    >
-                      {showKeysPreview ? <EyeOff size={14} /> : <Eye size={14} />}
-                      {showKeysPreview ? 'Ẩn danh sách Key' : `Xem trước ${currentKeys.length} Key cần nhớ`}
-                    </button>
-                  </div>
-
                   {showKeysPreview && (
                     <div
                       style={{
-                        padding: '12px 15px',
-                        borderRadius: 10,
+                        padding: '10px 13px',
+                        borderRadius: 8,
                         background: 'var(--surface)',
                         border: '1px solid var(--border)',
                         display: 'flex',
                         flexDirection: 'column',
-                        gap: 5,
+                        gap: 4,
                       }}
                     >
                       {currentKeys.map((k, idx) => (
-                        <div key={idx} style={{ fontSize: 13.5, fontWeight: 600 }}>
+                        <div key={idx} style={{ fontSize: 13, fontWeight: 500 }}>
                           {idx + 1}. {k.label}
                         </div>
                       ))}
@@ -822,15 +724,15 @@ export const LearnView: React.FC<LearnViewProps> = ({
                   {savedRecord && (
                     <div
                       style={{
-                        padding: '10px 14px',
-                        borderRadius: 10,
+                        padding: '8px 12px',
+                        borderRadius: 8,
                         background: 'var(--emerald-soft)',
                         border: '1px solid var(--emerald-border)',
-                        fontSize: 13.2,
+                        fontSize: 12.8,
                       }}
                     >
                       <strong style={{ color: 'var(--emerald)' }}>
-                        ✓ Bạn đã Pass bài này ({savedRecord.matchedCount}/{savedRecord.totalKeys} key · {savedRecord.passedAt}):
+                        ✓ Đã Pass ({savedRecord.matchedCount}/{savedRecord.totalKeys} key):
                       </strong>{' '}
                       <span style={{ fontStyle: 'italic' }}>"{savedRecord.answer}"</span>
                     </div>
@@ -842,27 +744,34 @@ export const LearnView: React.FC<LearnViewProps> = ({
                       flexWrap: 'wrap',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      gap: 10,
-                      paddingTop: 10,
-                      borderTop: '1px solid var(--border)',
+                      gap: 8,
                     }}
                   >
-                    <button
-                      className="btn btn-sm"
-                      disabled={lessonIdx === 0}
-                      onClick={() => handleSelectLesson(lessonIdx - 1)}
-                    >
-                      <ArrowLeft size={14} /> Bài trước
-                    </button>
+                    <div className="chip-row">
+                      <button
+                        className="btn btn-sm"
+                        disabled={lessonIdx === 0}
+                        onClick={() => handleSelectLesson(lessonIdx - 1)}
+                      >
+                        <ArrowLeft size={14} /> Bài trước
+                      </button>
+                      <button
+                        className="btn btn-sm"
+                        onClick={() => setShowKeysPreview((v) => !v)}
+                      >
+                        {showKeysPreview ? <EyeOff size={13} /> : <Eye size={13} />}
+                        {showKeysPreview ? 'Ẩn Key' : `${currentKeys.length} Key cần nhớ`}
+                      </button>
+                    </div>
 
                     <div className="chip-row">
                       {passedThisLesson && hasNextLesson && nextLessonUnlocked && (
-                        <button className="btn btn-emerald" onClick={handleGoNextLesson}>
-                          Sang Bài {lessonIdx + 2}: {nextLesson?.title} <ArrowRight size={15} />
+                        <button className="btn btn-sm btn-emerald" onClick={handleGoNextLesson}>
+                          Sang Bài {lessonIdx + 2} <ArrowRight size={14} />
                         </button>
                       )}
                       <button
-                        className={`btn ${passedThisLesson ? '' : 'btn-primary'}`}
+                        className={`btn btn-sm ${passedThisLesson ? '' : 'btn-primary'}`}
                         onClick={() => {
                           setPhase('recall');
                           if (!passedThisLesson) setDraftAnswer('');
@@ -871,12 +780,12 @@ export const LearnView: React.FC<LearnViewProps> = ({
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
                       >
-                        <KeyRound size={15} />
+                        <KeyRound size={14} />
                         {passedThisLesson
-                          ? 'Luyện viết lại Key bài này'
+                          ? 'Viết lại Key'
                           : hasNextLesson
-                          ? `Che bài & Viết lại Key mở Bài ${lessonIdx + 2}`
-                          : 'Che bài & Viết lại Key mở Test Chặng'}
+                          ? `Viết Key mở Bài ${lessonIdx + 2} (${requiredKeyCount}/${currentKeys.length})`
+                          : 'Viết Key mở Test Chặng'}
                       </button>
                     </div>
                   </div>

@@ -75,7 +75,7 @@ export const ALL_FLASHCARDS: FlashcardItem[] = [
           ? c.guide.howItWorks.map((s) => `${s.title}: ${s.detail}`)
           : c.mechanism,
         traps: c.guide?.pitfalls || c.traps,
-        interviewTip: c.guide?.analogy || c.interviewTip,
+        interviewTip: c.guide?.problem || c.interviewTip,
         codeSnippet: c.guide?.codeExample.afterCode || c.codeSnippet,
         kind: 'concept',
       }),

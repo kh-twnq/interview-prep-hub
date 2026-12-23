@@ -817,6 +817,136 @@ h1, h2, h3, h4 {
   gap: 12px;
 }
 
+/* Cloze Drag-and-Drop Mini-Game */
+.cloze-board {
+  padding: 20px 22px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+}
+
+.cloze-sentence {
+  font-size: 16px;
+  line-height: 2.35;
+  color: var(--text);
+}
+
+.cloze-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 118px;
+  height: 34px;
+  padding: 0 11px;
+  margin: 0 5px;
+  vertical-align: middle;
+  border-radius: 7px;
+  border: 1.5px dashed var(--border-strong);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+
+.cloze-slot.focused {
+  border-color: var(--text);
+  background: var(--surface-hover);
+}
+
+.cloze-slot.drag-over {
+  border-style: solid;
+  border-color: var(--text);
+  background: var(--surface-hover);
+  transform: scale(1.03);
+}
+
+.cloze-slot.filled {
+  border-style: solid;
+  border-color: var(--text);
+  background: var(--surface);
+  padding: 0 10px;
+}
+
+.cloze-slot.correct {
+  border-style: solid;
+  border-color: var(--emerald);
+  background: var(--emerald-soft);
+}
+
+.cloze-slot.wrong {
+  border-style: solid;
+  border-color: var(--rose);
+  background: var(--rose-soft);
+}
+
+.cloze-placeholder {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-subtle);
+  user-select: none;
+}
+
+.cloze-placed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: grab;
+  user-select: none;
+}
+
+.cloze-placed:active {
+  cursor: grabbing;
+}
+
+.cloze-bank {
+  padding: 16px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.cloze-bank-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.cloze-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: grab;
+  user-select: none;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.14s ease, background 0.14s ease, opacity 0.14s ease, transform 0.12s ease;
+}
+
+.cloze-chip:hover:not(:disabled) {
+  border-color: var(--text);
+  background: var(--surface-hover);
+  transform: translateY(-1px);
+}
+
+.cloze-chip:active:not(:disabled) {
+  cursor: grabbing;
+}
+
+.cloze-chip.used {
+  opacity: 0.3;
+  cursor: default;
+  border-style: dashed;
+  box-shadow: none;
+}
+
 @media (max-width: 900px) {
   .code-grid-2 {
     grid-template-columns: 1fr;

@@ -1,0 +1,2717 @@
+{
+  "java-core-m1-1": {
+    "template": "Java biên dịch mã nguồn .java một lần thành {{0}} trung gian để chạy trên mọi hệ điều hành có cài {{1}}. Với dự án backend production, doanh nghiệp ưu tiên bản {{2}} như Java 17 hoặc 21 để ổn định lâu dài.",
+    "answers": [
+      "Bytecode (.class)",
+      "JVM",
+      "LTS"
+    ],
+    "distractors": [
+      "Machine Code gốc",
+      "JDK Compiler",
+      "Non-LTS ngắn hạn"
+    ]
+  },
+  "java-core-m1-2": {
+    "template": "Để viết và biên dịch mã nguồn bằng javac, lập trình viên cần cài {{0}}, còn chạy ứng dụng chỉ cần {{1}} chứa máy ảo và thư viện lõi. Lúc thực thi, mọi Object được cấp phát trên {{2}}, còn biến cục bộ nằm trên {{3}}.",
+    "answers": [
+      "JDK",
+      "JRE",
+      "Heap",
+      "Stack"
+    ],
+    "distractors": [
+      "Method Area",
+      "PC Register",
+      "JIT Compiler"
+    ]
+  },
+  "java-core-m1-3": {
+    "template": "JVM luôn tìm đúng cổng vào duy nhất là phương thức {{0}} và gọi trực tiếp không cần new nhờ từ khóa {{1}}. Trong cấu trúc chuẩn, mã nguồn .java đặt tại thư mục {{2}}, tách biệt hẳn với file Bytecode .class đặt trong {{3}}.",
+    "answers": [
+      "main(String[] args)",
+      "static",
+      "src/",
+      "bin/"
+    ],
+    "distractors": [
+      "main()",
+      "private",
+      "docs/"
+    ]
+  },
+  "java-core-m1-4": {
+    "template": "Trong Java, {{0}} sống trong thân method, không có giá trị mặc định nên bắt buộc khởi tạo trước khi đọc. Ngược lại, {{1}} gắn riêng với từng đối tượng trên Heap, còn {{2}} thuộc về Class và dùng chung một bản duy nhất cho mọi instance.",
+    "answers": [
+      "Local variable",
+      "Instance variable",
+      "Static variable"
+    ],
+    "distractors": [
+      "Final constant",
+      "Global variable",
+      "Transient field"
+    ]
+  },
+  "java-core-m1-5": {
+    "template": "Kiểu {{0}} lưu trực tiếp giá trị thật trên Stack và không bao giờ nhận null, còn kiểu {{1}} chỉ giữ địa chỉ trỏ tới Object trên Heap. Gán hai biến tham chiếu cho nhau gây {{2}}, và gọi method trên biến null sẽ ném {{3}}.",
+    "answers": [
+      "Primitive",
+      "Reference",
+      "Reference Aliasing",
+      "NullPointerException"
+    ],
+    "distractors": [
+      "Deep Copy",
+      "Pass-by-Reference",
+      "ClassCastException"
+    ]
+  },
+  "java-core-m1-6": {
+    "template": "Ép kiểu số từ nhỏ sang lớn gọi là {{0}}, diễn ra tự động và không mất dữ liệu. Ngược lại, {{1}} từ lớn sang nhỏ buộc phải ép tường minh trong dấu ngoặc và luôn {{2}} phần thập phân chứ không làm tròn.",
+    "answers": [
+      "Widening",
+      "Narrowing",
+      "cắt cụt (truncate)"
+    ],
+    "distractors": [
+      "Autoboxing",
+      "làm tròn lên",
+      "Type Erasure"
+    ]
+  },
+  "java-core-m1-7": {
+    "template": "Toán tử && và || hỗ trợ {{0}} giúp dừng đánh giá vế sau sớm để tránh NullPointerException. Khi làm việc với String, ta dùng {{1}} để so sánh nội dung thay vì {{2}} chỉ kiểm tra địa chỉ, còn {{3}} sẽ tăng giá trị trước khi dùng.",
+    "answers": [
+      "short-circuit",
+      ".equals()",
+      "==",
+      "++x"
+    ],
+    "distractors": [
+      "x++",
+      "toán tử & đơn",
+      ".hashCode()"
+    ]
+  },
+  "java-core-m1-8": {
+    "template": "Lớp {{0}} đọc dữ liệu bàn phím, nhưng ngay sau nextInt() bạn cần gọi thêm {{1}} để nuốt ký tự Enter sót lại tránh trôi lệnh. Khi xuất số thực cần chính xác 2 chữ số thập phân bằng printf(), định dạng chuẩn phải viết là {{2}}.",
+    "answers": [
+      "Scanner(System.in)",
+      "nextLine()",
+      "%.2f"
+    ],
+    "distractors": [
+      "%2f",
+      "close()",
+      "BufferedWriter"
+    ]
+  },
+  "java-core-m1-9": {
+    "template": "Trong Java, điều kiện của if-else chỉ chấp nhận kiểu {{0}} và phù hợp cho khoảng giá trị phức hợp. Với switch truyền thống đối chiếu các giá trị rời rạc, bạn buộc phải đặt {{1}} cuối mỗi case để chặn lỗi {{2}} trôi xuống nhánh kế.",
+    "answers": [
+      "boolean",
+      "break",
+      "fall-through"
+    ],
+    "distractors": [
+      "int (0 hoặc 1)",
+      "continue",
+      "short-circuit"
+    ]
+  },
+  "java-core-m1-10": {
+    "template": "Vòng lặp while kiểm tra điều kiện trước (chạy từ 0 lần), còn {{0}} kiểm tra sau nên luôn chạy ít nhất 1 lần. Từ khóa {{1}} thoát hẳn vòng lặp, {{2}} bỏ qua lượt hiện tại, và xóa phần tử trực tiếp trong {{3}} sẽ gây ConcurrentModificationException.",
+    "answers": [
+      "do-while",
+      "break",
+      "continue",
+      "for-each"
+    ],
+    "distractors": [
+      "vòng for thường",
+      "yield",
+      "switch-case"
+    ]
+  },
+  "java-core-m2-1": {
+    "template": "Trong OOP, {{0}} là bản thiết kế khuôn mẫu, còn {{1}} là thực thể cấp phát trên Heap mỗi khi gọi toán tử new. Khi một Object không còn biến tham chiếu nào trỏ tới (unreachable), {{2}} sẽ tự động thu hồi vùng nhớ đó.",
+    "answers": [
+      "Class",
+      "Object",
+      "Garbage Collector"
+    ],
+    "distractors": [
+      "ClassLoader",
+      "Constructor",
+      "Stack Frame"
+    ]
+  },
+  "java-core-m2-2": {
+    "template": "Constructor có tên trùng khớp với class và không khai báo {{0}}, kể cả void. Ngay khi bạn định nghĩa constructor có tham số thì {{1}} tự sinh sẽ biến mất, còn lệnh nối {{2}} bắt buộc nằm ở dòng đầu tiên.",
+    "answers": [
+      "kiểu trả về",
+      "default constructor",
+      "this() hoặc super()"
+    ],
+    "distractors": [
+      "access modifier",
+      "static initializer",
+      "return this"
+    ]
+  },
+  "java-core-m2-3": {
+    "template": "Để đóng gói chặt nhất, {{0}} chỉ cho phép truy cập bên trong chính class, còn mức {{1}} (không ghi từ khóa) giới hạn trong cùng package. Mức {{2}} mở rộng cho cùng package lẫn các lớp con khác package, còn {{3}} mở từ mọi nơi.",
+    "answers": [
+      "private",
+      "default",
+      "protected",
+      "public"
+    ],
+    "distractors": [
+      "static",
+      "final",
+      "internal"
+    ]
+  },
+  "java-core-m2-4": {
+    "template": "Tính đóng gói yêu cầu ẩn toàn bộ dữ liệu bằng cách đặt field là {{0}} để chặn bên ngoài sửa tùy tiện. Mọi thao tác đọc ghi phải đi qua Getter, Setter hoặc domain method có kèm {{1}} nhằm bảo vệ object khỏi {{2}}.",
+    "answers": [
+      "private",
+      "validation",
+      "invalid state"
+    ],
+    "distractors": [
+      "protected",
+      "reflection",
+      "memory leak"
+    ]
+  },
+  "java-core-m2-5": {
+    "template": "Từ khóa {{0}} biểu diễn quan hệ {{1}}, nhưng Java chỉ cho mỗi class kế thừa duy nhất một lớp cha. Khi dùng {{2}}, access modifier ở lớp con không được hẹp hơn cha, và viết trùng method static ở con thực chất chỉ là {{3}}.",
+    "answers": [
+      "extends",
+      "IS-A",
+      "@Override",
+      "method hiding"
+    ],
+    "distractors": [
+      "implements",
+      "HAS-A",
+      "method overloading"
+    ]
+  },
+  "java-core-m2-6": {
+    "template": "Đa hình lúc biên dịch đạt được qua {{0}} với các method cùng tên nhưng phải khác {{1}}, bởi chỉ đổi kiểu trả về là chưa đủ. Ngược lại, đa hình lúc chạy ({{2}}) qua Overriding cho phép JVM chọn hàm dựa trên kiểu {{3}} thực tế.",
+    "answers": [
+      "Method Overloading",
+      "danh sách tham số",
+      "Dynamic Dispatch",
+      "Object"
+    ],
+    "distractors": [
+      "Method Hiding",
+      "access modifier",
+      "biến khai báo"
+    ]
+  },
+  "java-core-m2-7": {
+    "template": "Abstract Class không thể khởi tạo trực tiếp bằng toán tử {{0}}, và mọi lớp con cụ thể buộc phải cài đặt toàn bộ {{1}}. Khác với Interface, nó có thể chứa constructor lẫn {{2}} nên rất phù hợp cài đặt {{3}} để chia sẻ khung quy trình.",
+    "answers": [
+      "new",
+      "abstract methods",
+      "instance fields",
+      "Template Method"
+    ],
+    "distractors": [
+      "super()",
+      "static methods",
+      "Singleton Pattern"
+    ]
+  },
+  "java-core-m2-8": {
+    "template": "Một class Java có thể {{0}} nhiều Interface cùng lúc để ghép các hợp đồng hành vi độc lập, còn mọi biến trong Interface đều là hằng {{1}}. Từ Java 8, nếu trùng hai {{2}} gây xung đột Diamond, lớp con phải override và gọi rõ {{3}}.",
+    "answers": [
+      "implements",
+      "public static final",
+      "default method",
+      "Interface.super.method()"
+    ],
+    "distractors": [
+      "extends",
+      "private instance",
+      "abstract method"
+    ]
+  },
+  "java-core-m2-9": {
+    "template": "Trong SOLID, {{0}} yêu cầu mỗi class chỉ giữ một trách nhiệm, còn {{1}} cho phép mở rộng tính năng mà không sửa code cũ. Riêng {{2}} quy định module cấp cao phải phụ thuộc vào {{3}} thay vì Concrete Class để đạt Loose Coupling.",
+    "answers": [
+      "SRP",
+      "OCP",
+      "DIP",
+      "Abstraction"
+    ],
+    "distractors": [
+      "LSP",
+      "ISP",
+      "Inheritance"
+    ]
+  },
+  "java-core-m2-10": {
+    "template": "Khác với kế thừa {{0}} gắn chặt vào lớp cha, {{1}} thể hiện quan hệ {{2}} bằng cách nhúng đối tượng cộng tác làm field rồi ủy quyền hành vi. Ưu tiên cách này giúp đạt {{3}} và dễ thay đổi chiến lược ngay lúc runtime.",
+    "answers": [
+      "IS-A",
+      "Composition",
+      "HAS-A",
+      "Loose Coupling"
+    ],
+    "distractors": [
+      "Tight Coupling",
+      "Polymorphism",
+      "Multiple Inheritance"
+    ]
+  },
+  "java-core-m2-11": {
+    "template": "Mọi class Java đều kế thừa {{0}}, nơi method equals() mặc định chỉ so sánh {{1}} giống toán tử ==. Theo hợp đồng bắt buộc, nếu a.equals(b) trả true thì hai object phải có cùng {{2}}, nếu quên sẽ làm hỏng {{3}}.",
+    "answers": [
+      "java.lang.Object",
+      "địa chỉ tham chiếu",
+      "hashCode()",
+      "HashMap và HashSet"
+    ],
+    "distractors": [
+      "giá trị nội dung",
+      "toString()",
+      "ArrayList và Vector"
+    ]
+  },
+  "java-core-m3-1": {
+    "template": "Gốc {{0}} phân nhánh thành {{1}} là lỗi JVM không thể hồi phục và Exception. Trong đó, {{2}} như IOException bị compiler ép xử lý bằng try-catch hoặc throws, còn {{3}} thường do lỗi logic nhưng cả hai đều xảy ra lúc runtime.",
+    "answers": [
+      "Throwable",
+      "Error",
+      "Checked Exception",
+      "RuntimeException"
+    ],
+    "distractors": [
+      "Object",
+      "Compile Error",
+      "Fatal Exception"
+    ]
+  },
+  "java-core-m3-2": {
+    "template": "Trong chuỗi catch, bạn phải bắt ngoại lệ lớp con trước lớp cha, còn {{0}} giúp tự động gọi close() cho tài nguyên cài đặt {{1}}. Từ khóa {{2}} dùng trong thân hàm để ném một ngoại lệ cụ thể, khác với {{3}} khai báo trên chữ ký.",
+    "answers": [
+      "try-with-resources",
+      "AutoCloseable",
+      "throw",
+      "throws"
+    ],
+    "distractors": [
+      "Serializable",
+      "finally block",
+      "catch"
+    ]
+  },
+  "java-core-m3-3": {
+    "template": "Khi tạo Custom Exception mang tên nghiệp vụ, bạn nên kế thừa {{0}} và gọi {{1}} để giữ thông điệp cùng stack trace gốc. Cách này tránh làm rối khai báo throws, đồng thời giúp Spring {{2}} tự động rollback vì mặc định nó không rollback {{3}}.",
+    "answers": [
+      "RuntimeException",
+      "super(msg, cause)",
+      "@Transactional",
+      "Checked Exception"
+    ],
+    "distractors": [
+      "Throwable",
+      "@ControllerAdvice",
+      "Error"
+    ]
+  },
+  "java-core-m3-4": {
+    "template": "Giao diện Collection gồm List, Set, Queue, còn {{0}} tách riêng và không kế thừa Collection. {{1}} đọc theo chỉ số đạt O(1) nhờ mảng động, {{2}} chèn xóa đầu cuối O(1), và muốn xóa phần tử khi duyệt phải dùng {{3}}.",
+    "answers": [
+      "Map",
+      "ArrayList",
+      "LinkedList",
+      "Iterator.remove()"
+    ],
+    "distractors": [
+      "HashSet",
+      "for-each",
+      "List.remove()"
+    ]
+  },
+  "java-core-m3-5": {
+    "template": "Set đảm bảo mọi phần tử không trùng lặp: {{0}} tra cứu O(1) không theo thứ tự, còn {{1}} giữ nguyên thứ tự chèn vẫn ở mức O(1). Riêng {{2}} tự động sắp xếp với độ phức tạp {{3}} và nghiêm cấm phần tử null.",
+    "answers": [
+      "HashSet",
+      "LinkedHashSet",
+      "TreeSet",
+      "O(log n)"
+    ],
+    "distractors": [
+      "ArrayList",
+      "O(1)",
+      "PriorityQueue"
+    ]
+  },
+  "java-core-m3-6": {
+    "template": "Trong họ Map, {{0}} tra cứu O(1) không theo thứ tự, nhận một khóa null nhưng thiếu an toàn đa luồng. Ở môi trường đa luồng, hãy chọn {{1}} thay Hashtable (lưu ý nó cấm {{2}}), đồng thời dùng {{3}} để tránh NPE.",
+    "answers": [
+      "HashMap",
+      "ConcurrentHashMap",
+      "null key và value",
+      "getOrDefault()"
+    ],
+    "distractors": [
+      "TreeMap",
+      "LinkedHashMap",
+      "get() trực tiếp"
+    ]
+  },
+  "java-core-m3-7": {
+    "template": "Generics (<T>) đảm bảo {{0}} để chặn lỗi sai kiểu ngay khi viết code và bỏ ép kiểu thủ công. Theo nguyên tắc PECS, dùng {{1}} để đọc và {{2}} để ghi, còn cơ chế {{3}} khiến ta không thể gọi new T() lúc runtime.",
+    "answers": [
+      "Compile-time Type Safety",
+      "? extends T",
+      "? super T",
+      "Type Erasure"
+    ],
+    "distractors": [
+      "Raw Type",
+      "Dynamic Dispatch",
+      "Runtime Type Safety"
+    ]
+  },
+  "java-core-m3-8": {
+    "template": "8 lớp {{0}} bọc Primitive thành Object để dùng trong Generics, hỗ trợ chuyển đổi tự động nhưng {{1}} một giá trị null sẽ nổ NullPointerException. Do {{2}} chỉ lưu sẵn từ -128 đến 127, hãy luôn so sánh Integer bằng {{3}} thay vì ==.",
+    "answers": [
+      "Wrapper",
+      "unboxing",
+      "Integer Cache",
+      ".equals()"
+    ],
+    "distractors": [
+      "autoboxing",
+      "String Pool",
+      "hashCode()"
+    ]
+  },
+  "java-core-m3-9": {
+    "template": "Ép kiểu từ lớp cha xuống lớp con ({{0}}) sai kiểu thực tế vẫn qua được compiler nhưng sẽ nổ {{1}} lúc chạy. Bạn cần kiểm tra bằng {{2}} trước khi ép, hoặc ưu tiên {{3}} và Generics để triệt tiêu việc ép kiểu thủ công.",
+    "answers": [
+      "Downcasting",
+      "ClassCastException",
+      "instanceof",
+      "Polymorphism"
+    ],
+    "distractors": [
+      "Upcasting",
+      "NullPointerException",
+      "typeof"
+    ]
+  },
+  "java-core-m3-10": {
+    "template": "Java dùng {{0}} cho tập hằng cố định an toàn kiểu, còn Utility Class gom các hàm static không trạng thái và đặt {{1}} để cấm gọi new. Với DTO bất biến, {{2}} tự sinh constructor, getters, equals, hashCode gọn nhẹ nhưng không dùng làm {{3}}.",
+    "answers": [
+      "Enum",
+      "private constructor",
+      "Record",
+      "JPA @Entity"
+    ],
+    "distractors": [
+      "Abstract Class",
+      "public constructor",
+      "Response DTO"
+    ]
+  },
+  "java-core-m4-1": {
+    "template": "Biểu thức {{0}} viết gọn hàm ẩn danh cho {{1}}, tức interface chỉ chứa đúng 1 abstract method. Ta có thể rút gọn tiếp bằng {{2}} (Class::method), và mọi biến local dùng bên trong thân hàm bắt buộc phải là {{3}}.",
+    "answers": [
+      "Lambda",
+      "Functional Interface",
+      "Method Reference",
+      "effectively final"
+    ],
+    "distractors": [
+      "Marker Interface",
+      "volatile",
+      "Anonymous Class"
+    ]
+  },
+  "java-core-m4-2": {
+    "template": "Trong Stream API, các phép {{0}} như filter, map chạy theo cơ chế {{1}} nên chưa thực thi ngay. Chỉ khi gọi phép {{2}} như collect hoặc count thì pipeline mới chạy, và tái sử dụng Stream đã đóng sẽ ném {{3}}.",
+    "answers": [
+      "Intermediate",
+      "lazy",
+      "Terminal",
+      "IllegalStateException"
+    ],
+    "distractors": [
+      "eager",
+      "NullPointerException",
+      "Parallel"
+    ]
+  },
+  "java-core-m4-3": {
+    "template": "Để bọc giá trị có thể null an toàn, hãy dùng {{0}} thay vì Optional.of() dễ nổ NPE ngay lập tức. Khi cung cấp giá trị dự phòng tốn tài nguyên, hãy ưu tiên {{1}} vì nó chạy {{2}}, khác với {{3}} luôn thực thi dù Optional đã có giá trị.",
+    "answers": [
+      "Optional.ofNullable()",
+      "orElseGet()",
+      "lazy",
+      "orElse()"
+    ],
+    "distractors": [
+      "Optional.empty()",
+      "eager",
+      "Optional.get()"
+    ]
+  },
+  "java-core-m4-4": {
+    "template": "Kiến trúc 3 tầng áp dụng {{0}} để tách rõ vai trò: {{1}} mỏng chỉ nhận request và trả về {{2}}, còn toàn bộ business logic nằm tại {{3}}. Luồng gọi đi tuần tự xuống Repository và không bao giờ gọi tắt từ tầng ngoài xuống DB.",
+    "answers": [
+      "Separation of Concerns",
+      "Controller",
+      "DTO",
+      "Service"
+    ],
+    "distractors": [
+      "JPA Entity",
+      "Tight Coupling",
+      "DAO"
+    ]
+  },
+  "java-core-m4-5": {
+    "template": "Khác với {{0}} cô lập bộ nhớ hoàn toàn, nhiều {{1}} trong cùng ứng dụng dùng chung vùng nhớ {{2}} nhưng giữ Stack riêng. Thứ tự chạy do Thread Scheduler quyết định, và lưu ý lệnh Thread.sleep() không hề nhả {{3}}.",
+    "answers": [
+      "Process",
+      "Thread",
+      "Heap",
+      "monitor lock"
+    ],
+    "distractors": [
+      "CPU",
+      "Local Stack",
+      "Deadlock"
+    ]
+  },
+  "java-core-m4-6": {
+    "template": "Để giữ quyền đơn kế thừa, ta nên cài đặt {{0}} thay vì extends Thread. Khi khởi chạy, bắt buộc gọi {{1}} để tạo luồng mới vì gọi nhầm {{2}} chỉ chạy đồng bộ trên main thread, còn muốn chờ luồng xong thì dùng {{3}}.",
+    "answers": [
+      "Runnable",
+      "t.start()",
+      "t.run()",
+      "t.join()"
+    ],
+    "distractors": [
+      "Thread.sleep()",
+      "t.setPriority()",
+      "Serializable"
+    ]
+  },
+  "java-core-m4-7": {
+    "template": "Nhiều luồng cùng sửa biến chung gây {{0}} vì phép tăng count++ không nguyên tử. Từ khóa {{1}} chỉ đảm bảo {{2}} (luôn đọc từ main memory) chứ không nguyên tử, nên muốn đếm an toàn không cần khóa hãy dùng {{3}} hoặc giữ Spring Bean Stateless.",
+    "answers": [
+      "Race Condition",
+      "volatile",
+      "visibility",
+      "AtomicInteger"
+    ],
+    "distractors": [
+      "Deadlock",
+      "atomicity",
+      "synchronized"
+    ]
+  },
+  "java-core-m4-8": {
+    "template": "Annotation bản chất chỉ là {{0}} dán lên mã nguồn để Compiler hoặc Framework đọc chứ tự nó không chạy logic. Bạn cần {{1}} để quy định vòng đời (mặc định là {{2}}, muốn đọc bằng Reflection phải chọn RUNTIME) và {{3}} để giới hạn vị trí gắn.",
+    "answers": [
+      "metadata",
+      "@Retention",
+      "CLASS",
+      "@Target"
+    ],
+    "distractors": [
+      "SOURCE",
+      "@Override",
+      "@Inherited"
+    ]
+  },
+  "java-core-m4-9": {
+    "template": "Custom Annotation được khai báo bằng từ khóa {{0}} với các phần tử dạng method không tham số và hỗ trợ giá trị {{1}}. Để Framework đọc được lúc chạy, bắt buộc gắn {{2}} rồi kiểm tra qua Reflection bằng {{3}} và getAnnotation().",
+    "answers": [
+      "@interface",
+      "default",
+      "RetentionPolicy.RUNTIME",
+      "isAnnotationPresent()"
+    ],
+    "distractors": [
+      "interface",
+      "RetentionPolicy.CLASS",
+      "getDeclaredFields()"
+    ]
+  },
+  "java-core-m4-10": {
+    "template": "Cơ chế {{0}} cho phép kiểm tra và thao tác cấu trúc class ngay lúc runtime, làm động cơ lõi cho Spring IoC, Hibernate và Jackson. Để đọc cả thuộc tính private của class, ta gọi {{1}} kết hợp {{2}}, nhưng phải đánh đổi tốc độ và {{3}}.",
+    "answers": [
+      "Reflection",
+      "getDeclaredFields()",
+      "setAccessible(true)",
+      "an toàn compile-time"
+    ],
+    "distractors": [
+      "getFields()",
+      "Serialization",
+      "Type Erasure"
+    ]
+  },
+  "spring-core-mvc-m1-1": {
+    "template": "Thay vì tự gọi new rải rác gây {{0}}, nguyên lý IoC giao toàn quyền tạo và quản lý vòng đời object cho {{1}}. Nhờ đó code dễ mở rộng và test hơn, đồng thời nhớ IoC là nguyên lý còn {{2}} là kỹ thuật triển khai.",
+    "answers": [
+      "Tight Coupling",
+      "Spring Container",
+      "Dependency Injection"
+    ],
+    "distractors": [
+      "Loose Coupling",
+      "Garbage Collector",
+      "Static Factory"
+    ]
+  },
+  "spring-core-mvc-m1-2": {
+    "template": "{{0}} kế thừa từ {{1}} để trở thành IoC Container chuẩn enterprise, bổ sung thêm AOP, phát sự kiện và hỗ trợ i18n. Khác với cơ chế lazy-load khi gọi getBean, container chuẩn này mặc định {{2}} toàn bộ singleton bean ngay lúc khởi động trừ khi gắn {{3}}.",
+    "answers": [
+      "ApplicationContext",
+      "BeanFactory",
+      "eager-load",
+      "@Lazy"
+    ],
+    "distractors": [
+      "DispatcherServlet",
+      "lazy-load",
+      "@Scope"
+    ]
+  },
+  "spring-core-mvc-m1-3": {
+    "template": "Trong production, {{0}} kết hợp từ khóa {{1}} là lựa chọn chuẩn vì đảm bảo bất biến và dễ Unit Test mà không cần bật Spring. Ngược lại, nên tránh {{2}} vì nó dùng {{3}}, che giấu phụ thuộc và không khai báo final được.",
+    "answers": [
+      "Constructor Injection",
+      "private final",
+      "Field Injection",
+      "Reflection"
+    ],
+    "distractors": [
+      "Setter Injection",
+      "public static",
+      "CGLIB Proxy"
+    ]
+  },
+  "spring-core-mvc-m1-4": {
+    "template": "Nguyên lý {{0}} yêu cầu module cấp cao phụ thuộc vào {{1}} thay vì tiêm thẳng {{2}}, nhờ đó dễ hoán đổi implementation theo profile mà không sửa caller. Tiêm trực tiếp lớp cụ thể vẫn là kỹ thuật {{3}} nhưng đã vi phạm nguyên lý thiết kế này.",
+    "answers": [
+      "DIP",
+      "Interface",
+      "Concrete Class",
+      "DI"
+    ],
+    "distractors": [
+      "SRP",
+      "AOP",
+      "Global State"
+    ]
+  },
+  "spring-core-mvc-m1-5": {
+    "template": "Mặc định {{0}} tìm và tiêm bean theo kiểu dữ liệu ({{1}}), nên khi có nhiều bean cùng kiểu, ứng dụng sẽ văng NoUniqueBeanDefinitionException lúc khởi động. Để phân giải, dùng {{2}} chọn bean mặc định hoặc {{3}} chỉ định đích danh tên bean và luôn ghi đè.",
+    "answers": [
+      "@Autowired",
+      "by-type",
+      "@Primary",
+      "@Qualifier"
+    ],
+    "distractors": [
+      "by-name",
+      "@Order",
+      "@Value"
+    ]
+  },
+  "spring-core-mvc-m1-6": {
+    "template": "Chỉ những object được Container quản lý qua Stereotype hoặc {{0}} mới là Spring Bean và được bọc {{1}} cho @Transactional hay @Async. Ngược lại, object tự tạo bằng từ khóa new nằm ngoài Container, còn {{2}} vẫn khởi tạo thủ công bình thường thay vì gắn @Component.",
+    "answers": [
+      "@Bean",
+      "AOP Proxy",
+      "DTO và Entity"
+    ],
+    "distractors": [
+      "@Value",
+      "Reflection",
+      "Service và Repo"
+    ]
+  },
+  "spring-core-mvc-m1-7": {
+    "template": "Các stereotype chuyên biệt cho tầng Web, Business và Data đều bắt nguồn từ annotation gốc {{0}} để Spring quét tự động. Riêng {{1}} ở tầng truy cập dữ liệu còn tự bật Persistence Exception Translation, dịch lỗi JDBC/JPA sang {{2}} của Spring.",
+    "answers": [
+      "@Component",
+      "@Repository",
+      "DataAccessException"
+    ],
+    "distractors": [
+      "@Configuration",
+      "@Service",
+      "SQLException"
+    ]
+  },
+  "spring-core-mvc-m1-8": {
+    "template": "Mặc định mọi Spring Bean có scope {{0}}, nên lưu trạng thái thay đổi trên biến thành viên sẽ gây {{1}} khi nhiều luồng truy cập đồng thời. Còn với scope {{2}}, Container tạo instance mới mỗi lần yêu cầu nhưng sẽ không gọi callback {{3}} khi hủy.",
+    "answers": [
+      "singleton",
+      "Race Condition",
+      "prototype",
+      "@PreDestroy"
+    ],
+    "distractors": [
+      "request",
+      "StackOverflowError",
+      "@PostConstruct"
+    ]
+  },
+  "spring-core-mvc-m1-9": {
+    "template": "Trong vòng đời Bean, callback {{0}} chạy ngay sau khi hoàn tất {{1}}, là nơi an toàn để nạp cache mà tránh NullPointerException như trong Constructor. Khi đóng ứng dụng, Container gọi {{2}} để dọn tài nguyên, và Spring Boot 3 yêu cầu import từ gói {{3}}.",
+    "answers": [
+      "@PostConstruct",
+      "Dependency Injection",
+      "@PreDestroy",
+      "jakarta.annotation"
+    ],
+    "distractors": [
+      "@Bean",
+      "javax.annotation",
+      "finalize()"
+    ]
+  },
+  "spring-core-mvc-m1-10": {
+    "template": "Spring Boot không thay thế Spring Framework mà bọc trên lõi Spring Core để cắt giảm boilerplate nhờ {{0}} và máy chủ nhúng {{1}}. Lớp khởi chạy gắn {{2}} thực chất gom sẵn bộ ba @Configuration, @ComponentScan và @EnableAutoConfiguration.",
+    "answers": [
+      "Auto-Configuration",
+      "Embedded Tomcat",
+      "@SpringBootApplication"
+    ],
+    "distractors": [
+      "XML Config",
+      "External WAR",
+      "@EnableWebMvc"
+    ]
+  },
+  "spring-core-mvc-m2-1": {
+    "template": "Thực chiến thường kết hợp @ComponentScan cho class tự viết và cặp @Configuration cùng {{0}} để đăng ký thư viện ngoài như ObjectMapper. Khi gọi chéo method bean, @Configuration dùng {{1}} giữ đúng chuẩn singleton, còn đặt trong @Component ở {{2}} sẽ phá vỡ singleton.",
+    "answers": [
+      "@Bean",
+      "CGLIB Proxy",
+      "Lite mode"
+    ],
+    "distractors": [
+      "@Import",
+      "JDK Proxy",
+      "Full mode"
+    ]
+  },
+  "spring-core-mvc-m2-2": {
+    "template": "Annotation {{0}} quét đệ quy base package và toàn bộ {{1}} để tự động đăng ký các class gắn stereotype thành Bean. Vì vậy cần đặt lớp chính tại {{2}} để tránh bỏ sót Bean gây lỗi 404 hoặc không tìm thấy định nghĩa Bean.",
+    "answers": [
+      "@ComponentScan",
+      "sub-packages",
+      "root package"
+    ],
+    "distractors": [
+      "@EntityScan",
+      "parent packages",
+      "default package"
+    ]
+  },
+  "spring-core-mvc-m2-3": {
+    "template": "Annotation {{0}} tiêm lẻ từng cấu hình qua cú pháp ${key}, hỗ trợ giá trị mặc định sau dấu hai chấm và biểu thức {{1}}. Nếu thiếu key mà không đặt default, ứng dụng sẽ sập lúc khởi động với {{2}}, còn gắn lên field {{3}} sẽ khiến giá trị luôn null.",
+    "answers": [
+      "@Value",
+      "SpEL",
+      "IllegalArgumentException",
+      "static"
+    ],
+    "distractors": [
+      "@PropertySource",
+      "JPQL",
+      "private"
+    ]
+  },
+  "spring-core-mvc-m2-4": {
+    "template": "Thay vì rải @Value khắp nơi, {{0}} ánh xạ trọn cụm cấu hình phân cấp theo prefix vào POJO hoặc Java Record một cách {{1}}. Cơ chế này hỗ trợ {{2}} từ kebab-case sang camelCase và kết hợp {{3}} để báo lỗi fail-fast ngay lúc startup.",
+    "answers": [
+      "@ConfigurationProperties",
+      "type-safe",
+      "relaxed binding",
+      "@Validated"
+    ],
+    "distractors": [
+      "@PropertySource",
+      "strict binding",
+      "@Profile"
+    ]
+  },
+  "spring-core-mvc-m2-5": {
+    "template": "File YAML gọn gàng cho cấu trúc phân cấp và hỗ trợ multi-document bằng dấu ---, nhưng bắt buộc thụt lề bằng {{0}} vì dùng {{1}} sẽ nổ lỗi parse ngay. Tuyệt đối không commit mật khẩu lên Git mà phải nạp secrets qua {{2}} hoặc Vault.",
+    "answers": [
+      "Spaces",
+      "phím Tab",
+      "Environment Variables"
+    ],
+    "distractors": [
+      "dấu phẩy",
+      "Source Code",
+      "Hard-coded Config"
+    ]
+  },
+  "spring-core-mvc-m2-6": {
+    "template": "Để bật tắt Bean theo từng môi trường mà không sửa code, ta gắn {{0}} lên Bean và chọn môi trường lúc chạy bằng thuộc tính {{1}}. Lưu ý không hard-code profile dev trong file cấu hình chính, còn {{2}} chỉ dành riêng cho các lớp {{3}}.",
+    "answers": [
+      "@Profile",
+      "spring.profiles.active",
+      "@ActiveProfiles",
+      "Test"
+    ],
+    "distractors": [
+      "@PropertySource",
+      "spring.profiles.default",
+      "Production"
+    ]
+  },
+  "spring-core-mvc-m2-7": {
+    "template": "Spring AOP tách các tác vụ cắt ngang như logging hay transaction khỏi nghiệp vụ nhờ bọc {{0}}, trong đó {{1}} xác định vị trí áp dụng Advice. Hãy cảnh giác bẫy {{2}}: gọi nội bộ this.method() trong cùng class sẽ đi vòng qua Proxy khiến {{3}} bị vô hiệu.",
+    "answers": [
+      "Dynamic Proxy",
+      "@Pointcut",
+      "Self-Invocation",
+      "@Transactional"
+    ],
+    "distractors": [
+      "@Before",
+      "Circular Dependency",
+      "@Autowired"
+    ]
+  },
+  "spring-core-mvc-m2-8": {
+    "template": "Service gọi {{0}} để phát sự kiện nội bộ mà không phụ thuộc Listener, nhưng cần nhớ @EventListener mặc định chạy {{1}} trên cùng thread trừ khi gắn thêm {{2}}. Để chỉ gửi email khi DB đã ghi xong, hãy dùng @TransactionalEventListener với pha {{3}}.",
+    "answers": [
+      "ApplicationEventPublisher",
+      "đồng bộ",
+      "@Async",
+      "AFTER_COMMIT"
+    ],
+    "distractors": [
+      "bất đồng bộ",
+      "@Scheduled",
+      "BEFORE_COMMIT"
+    ]
+  },
+  "spring-core-mvc-m2-9": {
+    "template": "Interface {{0}} là extension hook cấp Container can thiệp vào {{1}} ngay trước và sau bước initialization. Đây chính là cơ chế nội bộ giúp Spring xử lý @Autowired và bọc {{2}}, đồng thời trong hai hàm callback tuyệt đối không được {{3}}.",
+    "answers": [
+      "BeanPostProcessor",
+      "mọi Spring Bean",
+      "AOP Proxy",
+      "return null"
+    ],
+    "distractors": [
+      "InitializingBean",
+      "một Bean cụ thể",
+      "return bean"
+    ]
+  },
+  "spring-core-mvc-m2-10": {
+    "template": "Cấu hình chuẩn production cần đảm bảo bất biến bằng {{0}} kết hợp @ConfigurationProperties và gắn {{1}} để kiểm tra {{2}} ngay lúc khởi động. Không đặt secret giả làm giá trị mặc định trong repo, và luôn nhớ {{3}} có độ ưu tiên ghi đè file application.yml.",
+    "answers": [
+      "Java record",
+      "@Validated",
+      "Fail-Fast",
+      "Environment Variables"
+    ],
+    "distractors": [
+      "Mutable POJO",
+      "@Lazy",
+      "Runtime Check"
+    ]
+  },
+  "spring-core-mvc-m3-1": {
+    "template": "Theo nguyên lý {{0}}, kiến trúc MVC tách dữ liệu, giao diện và điều phối để Controller luôn mỏng, chỉ nhận HTTP request rồi ủy quyền cho {{1}} thay vì trở thành {{2}}. Nhờ đó tầng Model độc lập hoàn toàn với công nghệ View và dễ Unit Test.",
+    "answers": [
+      "Separation of Concerns",
+      "Service",
+      "Fat Controller"
+    ],
+    "distractors": [
+      "Tight Coupling",
+      "Repository",
+      "Front Controller"
+    ]
+  },
+  "spring-core-mvc-m3-2": {
+    "template": "Trong Spring MVC, {{0}} đóng vai trò {{1}} duy nhất tiếp nhận mọi HTTP request và điều phối chuỗi HandlerMapping đến HandlerAdapter rồi tới Controller. Spring Boot tự đăng ký nó trên Embedded Tomcat, còn lưu ý Servlet Filter chạy bên ngoài trong khi {{2}} chạy bên trong nó.",
+    "answers": [
+      "DispatcherServlet",
+      "Front Controller",
+      "HandlerInterceptor"
+    ],
+    "distractors": [
+      "ViewResolver",
+      "Fat Controller",
+      "OncePerRequestFilter"
+    ]
+  },
+  "spring-core-mvc-m3-3": {
+    "template": "Khi request tới, {{0}} định tuyến URL và HTTP method tới đúng Controller, sau đó {{1}} chịu trách nhiệm gọi thực thi method đó. Còn {{2}} dùng Jackson chuyển đổi hai chiều JSON và Java Object, nên thiếu header Content-Type sẽ trả mã lỗi {{3}}.",
+    "answers": [
+      "HandlerMapping",
+      "HandlerAdapter",
+      "HttpMessageConverter",
+      "HTTP 415"
+    ],
+    "distractors": [
+      "ViewResolver",
+      "HTTP 404",
+      "HTTP 400"
+    ]
+  },
+  "spring-core-mvc-m3-4": {
+    "template": "Dùng {{0}} cho ứng dụng SSR khi muốn trả tên trang qua {{1}} để render HTML, còn REST API dùng {{2}} (gộp thêm {{3}}) để ghi thẳng JSON vào body. Nếu lỡ trả chuỗi redirect:/home trong REST controller, client sẽ chỉ nhận plain text thay vì mã chuyển hướng 302.",
+    "answers": [
+      "@Controller",
+      "ViewResolver",
+      "@RestController",
+      "@ResponseBody"
+    ],
+    "distractors": [
+      "@RequestBody",
+      "HandlerMapping",
+      "@Component"
+    ]
+  },
+  "spring-core-mvc-m3-5": {
+    "template": "Đặt {{0}} ở cấp class để gom base path chung, còn khi xóa tài nguyên phải dùng {{1}} thay vì lạm dụng @GetMapping làm phá vỡ ngữ nghĩa REST. Nếu hai method khai báo trùng cặp URL và HTTP Method, ứng dụng sẽ báo lỗi {{2}} ngay lúc khởi động.",
+    "answers": [
+      "@RequestMapping",
+      "@DeleteMapping",
+      "Ambiguous mapping"
+    ],
+    "distractors": [
+      "@PathVariable",
+      "@PostMapping",
+      "404 Not Found"
+    ]
+  },
+  "spring-core-mvc-m3-6": {
+    "template": "Annotation {{0}} bóc ID tài nguyên bắt buộc trực tiếp từ đường dẫn URI, còn {{1}} đọc tham số sau dấu hỏi để lọc hay phân trang. Do mặc định required bằng true, nếu thiếu tham số truy vấn mà quên đặt {{2}} thì API sẽ trả lỗi {{3}}.",
+    "answers": [
+      "@PathVariable",
+      "@RequestParam",
+      "defaultValue",
+      "400 Bad Request"
+    ],
+    "distractors": [
+      "@RequestBody",
+      "@RequestHeader",
+      "404 Not Found"
+    ]
+  },
+  "spring-core-mvc-m3-7": {
+    "template": "Thành phần {{0}} nối prefix và suffix vào tên view logic để định vị tệp giao diện thật cho ứng dụng SSR. Spring Boot ưu tiên {{1}} vì mở trực tiếp được trên trình duyệt, còn {{2}} cũ biên dịch thành Servlet nên cần đóng gói {{3}} thay vì executable JAR.",
+    "answers": [
+      "ViewResolver",
+      "Thymeleaf",
+      "JSP",
+      "WAR"
+    ],
+    "distractors": [
+      "HandlerAdapter",
+      "Jackson",
+      "ZIP"
+    ]
+  },
+  "spring-core-mvc-m3-8": {
+    "template": "Trong ứng dụng SSR, Controller truyền dữ liệu sang View bằng phương thức {{0}} của interface gọn nhẹ {{1}}, thay vì lạm dụng {{2}} cồng kềnh. Nếu gõ lệch tên key giữa Controller và biểu thức ở View, giao diện sẽ {{3}} mà không báo lỗi.",
+    "answers": [
+      "addAttribute",
+      "Model",
+      "ModelAndView",
+      "trống im lặng"
+    ],
+    "distractors": [
+      "setHeader",
+      "ResponseEntity",
+      "trả lỗi 500"
+    ]
+  },
+  "spring-core-mvc-m3-9": {
+    "template": "Annotation {{0}} nhờ {{1}} chuyển chuỗi JSON trong HTTP body thành Java DTO chứ tuyệt đối không bind trực tiếp vào {{2}}. Tách riêng RequestDTO và ResponseDTO giúp chặn lỗ hổng {{3}} như tự chèn role=ADMIN và tránh lộ trường password nhạy cảm.",
+    "answers": [
+      "@RequestBody",
+      "Jackson",
+      "JPA @Entity",
+      "Mass Assignment"
+    ],
+    "distractors": [
+      "@ModelAttribute",
+      "Thymeleaf",
+      "SQL Injection"
+    ]
+  },
+  "spring-core-mvc-m3-10": {
+    "template": "Lớp {{0}} bao bọc toàn bộ HTTP Response để kiểm soát đầy đủ Status Code, Headers và Body, khắc phục nhược điểm trả thẳng DTO luôn cố định {{1}}. Theo chuẩn REST, API tạo mới nên trả {{2}} còn xóa thành công nên trả {{3}} kèm body rỗng.",
+    "answers": [
+      "ResponseEntity",
+      "200 OK",
+      "201 Created",
+      "204 No Content"
+    ],
+    "distractors": [
+      "ModelAndView",
+      "202 Accepted",
+      "302 Found"
+    ]
+  },
+  "spring-core-mvc-m4-1": {
+    "template": "Khác với @RequestBody đọc JSON qua Jackson, {{0}} tự động ánh xạ tham số từ HTML Form, query string hoặc {{1}} vào Java DTO. Lưu ý tên input phải khớp tên field: lệch tên sẽ gây {{2}} âm thầm, còn sai kiểu dữ liệu sẽ văng {{3}}.",
+    "answers": [
+      "@ModelAttribute",
+      "multipart/form-data",
+      "null",
+      "BindException"
+    ],
+    "distractors": [
+      "@PathVariable",
+      "application/json",
+      "NullPointerException"
+    ]
+  },
+  "spring-core-mvc-m4-2": {
+    "template": "Chuẩn Jakarta Validation cho phép đặt rule ngay trên DTO và thực thi nhờ triển khai mặc định {{0}} trong spring-boot-starter-validation. Để rule chạy tại cửa vào Controller cũng như trên {{1}}, bạn bắt buộc phải gắn {{2}}, nếu quên mọi ràng buộc sẽ bị {{3}}.",
+    "answers": [
+      "Hibernate Validator",
+      "nested object",
+      "@Valid",
+      "bỏ qua im lặng"
+    ],
+    "distractors": [
+      "Jackson",
+      "@Autowired",
+      "báo lỗi 500"
+    ]
+  },
+  "spring-core-mvc-m4-3": {
+    "template": "Trong bộ ràng buộc dựng sẵn, {{0}} chỉ chặn null còn {{1}} chặn thêm size bằng 0 nên rất hợp cho Collection và Array. Với kiểu String hãy ưu tiên {{2}} để chặn cả chuỗi toàn khoảng trắng, và nhớ @Email hay @Size sẽ bỏ qua {{3}}.",
+    "answers": [
+      "@NotNull",
+      "@NotEmpty",
+      "@NotBlank",
+      "giá trị null"
+    ],
+    "distractors": [
+      "@Pattern",
+      "@Positive",
+      "khoảng trắng"
+    ]
+  },
+  "spring-core-mvc-m4-4": {
+    "template": "Trong form SSR, tham số {{0}} hứng lỗi validate qua hasErrors() để trả lại giao diện kèm thông báo, nhưng bắt buộc phải đặt {{1}} tham số @Valid @ModelAttribute. Nếu chèn Model vào giữa sẽ văng {{2}}, còn với {{3}} nên bỏ hẳn nó để Global Handler xử lý tập trung.",
+    "answers": [
+      "BindingResult",
+      "liền ngay sau",
+      "BindException",
+      "REST API"
+    ],
+    "distractors": [
+      "ProblemDetail",
+      "ở vị trí cuối",
+      "Thymeleaf Form"
+    ]
+  },
+  "spring-core-mvc-m4-5": {
+    "template": "Khác với {{0}} không hỗ trợ phân nhóm nhưng dùng để validate nested DTO, {{1}} của Spring cho phép chọn {{2}} như OnCreate hay OnUpdate và bật kiểm tra ở cấp Service. Đừng quên cho marker interface kế thừa {{3}} nếu muốn các rule mặc định vẫn chạy kèm.",
+    "answers": [
+      "@Valid",
+      "@Validated",
+      "Validation Groups",
+      "Default"
+    ],
+    "distractors": [
+      "@Profile",
+      "Bean Scope",
+      "Serializable"
+    ]
+  },
+  "spring-core-mvc-m4-6": {
+    "template": "Để tự định nghĩa luật nghiệp vụ riêng, cần tạo annotation gắn {{0}} kèm @Retention(RUNTIME) và đủ ba thuộc tính message, groups, payload. Lớp thực thi {{1}} được Spring quản lý như một {{2}} để tiêm Repository, và cần kiểm tra {{3}} trong isValid() tránh NPE.",
+    "answers": [
+      "@Constraint",
+      "ConstraintValidator",
+      "Spring Bean",
+      "value == null"
+    ],
+    "distractors": [
+      "@Validated",
+      "BeanPostProcessor",
+      "Static Utility"
+    ]
+  },
+  "spring-core-mvc-m4-7": {
+    "template": "Validate JSON body bằng {{0}} ở Controller sẽ ném MethodArgumentNotValidException, còn validate tham số ở {{1}} hoặc @PathVariable sẽ ném ConstraintViolationException. Global Handler phải bắt đủ cả hai sang mã {{2}} để tránh lỗi đầu vào bị lọt thành {{3}}.",
+    "answers": [
+      "@Valid @RequestBody",
+      "Service (@Validated)",
+      "400 Bad Request",
+      "500 Internal Server Error"
+    ],
+    "distractors": [
+      "@ModelAttribute",
+      "Repository",
+      "404 Not Found"
+    ]
+  },
+  "spring-core-mvc-m4-8": {
+    "template": "Method gắn {{0}} đặt trực tiếp trong Controller chỉ bắt ngoại lệ phát sinh trong phạm vi {{1}}. Nó có độ ưu tiên {{2}} Global @ControllerAdvice khi cùng bắt một loại lỗi, nhưng chỉ nên dùng cho tình huống đặc thù thay vì {{3}} lặp lại ở nhiều Controller.",
+    "answers": [
+      "@ExceptionHandler",
+      "đúng Controller đó",
+      "cao hơn",
+      "copy-paste"
+    ],
+    "distractors": [
+      "@ResponseStatus",
+      "toàn ứng dụng",
+      "thấp hơn"
+    ]
+  },
+  "spring-core-mvc-m4-9": {
+    "template": "Annotation {{0}} kết hợp @ControllerAdvice và {{1}} để gom xử lý ngoại lệ kiểu AOP cho mọi REST Controller, tách sạch try-catch khỏi nghiệp vụ. Ngoài map đúng mã 400 hay 404, cần có fallback bắt {{2}} trả mã 500 và ghi log {{3}} tại server.",
+    "answers": [
+      "@RestControllerAdvice",
+      "@ResponseBody",
+      "Exception.class",
+      "stack trace"
+    ],
+    "distractors": [
+      "@RequestBody",
+      "@ExceptionHandler",
+      "Error.class"
+    ]
+  },
+  "spring-core-mvc-m4-10": {
+    "template": "API chuẩn cần hợp đồng JSON báo lỗi thống nhất, trong đó Spring Boot 3 hỗ trợ sẵn {{0}} theo chuẩn {{1}} kèm {{2}} để tra cứu log nhanh. Tuyệt đối không trả stack trace hay câu SQL ra ngoài vì sẽ gây lỗ hổng {{3}}.",
+    "answers": [
+      "ProblemDetail",
+      "RFC 9457",
+      "traceId",
+      "Information Exposure"
+    ],
+    "distractors": [
+      "BindingResult",
+      "SQL Query",
+      "Mass Assignment"
+    ]
+  },
+  "ood-uml-m1-1": {
+    "template": "Trong khi {{0}} tổ chức class, API và trách nhiệm nội bộ component, {{1}} chốt toàn hệ thống gồm NFR, DB và liên dịch vụ. Cả hai cùng tối ưu {{2}}, xem sơ đồ là chỉ mục nhằm chặn {{3}} làm vỡ hàng loạt khi sửa một chỗ.",
+    "answers": [
+      "Software Design",
+      "Software Architecture",
+      "Simplicity",
+      "ripple effect"
+    ],
+    "distractors": [
+      "UI/UX Design",
+      "Static Diagram",
+      "Data Ambiguity"
+    ]
+  },
+  "ood-uml-m1-2": {
+    "template": "Tư duy OOD biến cả vật vô tri như cánh cửa thành đối tượng {{0}} gom chung trạng thái và hành vi trong một lớp. Áp dụng nguyên lý {{1}} giúp tạo {{2}} tự bảo vệ luật nghiệp vụ thay vì {{3}} chỉ có getter và setter.",
+    "answers": [
+      "self-aware",
+      "Tell, Don't Ask",
+      "Rich Domain Model",
+      "Anemic Model"
+    ],
+    "distractors": [
+      "stateless",
+      "Ask, Don't Tell",
+      "God Class"
+    ]
+  },
+  "ood-uml-m1-3": {
+    "template": "Trước khi thiết kế, bước {{0}} chủ động hỏi xoáy tìm yêu cầu ẩn và viết User Story đủ mệnh đề {{1}} để rõ động cơ. Sau đó, ta tách Danh từ thành {{2}} và phân tích Động từ để rút ra trách nhiệm cùng {{3}} giữa các lớp.",
+    "answers": [
+      "Requirements Elicitation",
+      "so that",
+      "Candidate Objects",
+      "Cardinality"
+    ],
+    "distractors": [
+      "Technical Design",
+      "As a role",
+      "Visibility"
+    ]
+  },
+  "ood-uml-m1-4": {
+    "template": "Giai đoạn {{0}} dùng Mockups và thẻ CRC để chốt yêu cầu với khách hàng mà trì hoãn chi tiết công nghệ. Bước {{1}} mới cụ thể hóa thành UML, class và DB cho dev chia task, đồng thời duy trì {{2}} để sửa ngược khi gặp mâu thuẫn kỹ thuật.",
+    "answers": [
+      "Conceptual Design",
+      "Technical Design",
+      "Feedback Loop"
+    ],
+    "distractors": [
+      "Waterfall Handoff",
+      "Model Checking",
+      "Code Refactoring"
+    ]
+  },
+  "ood-uml-m1-5": {
+    "template": "Mô hình EBC tách lớp {{0}} giữ dữ liệu cùng luật nghiệp vụ cốt lõi khỏi lớp {{1}} như REST Controller hay HTTP Client ở biên hệ thống. Khi cần điều phối luồng giữa nhiều đối tượng, lớp {{2}} đứng ra làm trung gian nhằm duy trì {{3}}.",
+    "answers": [
+      "Entity",
+      "Boundary",
+      "Control",
+      "loose coupling"
+    ],
+    "distractors": [
+      "tight coupling",
+      "God Object",
+      "Global State"
+    ]
+  },
+  "ood-uml-m1-6": {
+    "template": "Yêu cầu {{0}} chốt hệ thống làm được gì, còn {{1}} đo hệ thống làm tốt cỡ nào về bảo mật, tốc độ và bảo trì. Vì các chỉ số này luôn kéo ngược nhau, hãy khóa {{2}} trước rồi cân nhắc {{3}} để chọn điểm đủ tốt theo ngữ cảnh.",
+    "answers": [
+      "Functional",
+      "Non-Functional",
+      "non-negotiables",
+      "trade-off"
+    ],
+    "distractors": [
+      "Procedural",
+      "Absolute Perfection",
+      "UI Styling"
+    ]
+  },
+  "ood-uml-m1-7": {
+    "template": "Thẻ CRC gồm ba vùng là Class Name ở trên, {{0}} bên trái và {{1}} bên phải, với kích thước nhỏ để sớm phát hiện class cồng kềnh. Ở bước {{2}}, nhóm dùng thẻ để {{3}} kịch bản tìm component thiếu mà không ghi kiểu dữ liệu.",
+    "answers": [
+      "Responsibilities",
+      "Collaborators",
+      "Conceptual Design",
+      "role-play"
+    ],
+    "distractors": [
+      "Technical Design",
+      "Method Signatures",
+      "Superclasses"
+    ]
+  },
+  "ood-uml-m2-1": {
+    "template": "Mô hình UML là cầu nối ánh xạ khái niệm nghiệp vụ ở {{0}} sang cấu trúc class trong {{1}}. Ngôn ngữ tiến hóa từ Imperative dùng {{2}} dễ gây side effects lên OOP nhằm tối ưu thời gian tư duy của {{3}} thay vì tốc độ CPU.",
+    "answers": [
+      "Problem Space",
+      "Solution Space",
+      "Global Data",
+      "con người"
+    ],
+    "distractors": [
+      "Local Scope",
+      "trình biên dịch",
+      "Runtime Heap"
+    ]
+  },
+  "ood-uml-m2-2": {
+    "template": "Nguyên lý {{0}} rút gọn khái niệm về đúng thuộc tính và hành vi cốt lõi theo {{1}} hiện tại. Theo quy tắc {{2}}, hãy bỏ các trường lạc quẻ và tách lớp khi ngữ cảnh đổi để tránh over-modeling phình thành {{3}}.",
+    "answers": [
+      "Abstraction",
+      "Bounded Context",
+      "Least Astonishment",
+      "God Class"
+    ],
+    "distractors": [
+      "Encapsulation",
+      "Global Context",
+      "Anemic Model"
+    ]
+  },
+  "ood-uml-m2-3": {
+    "template": "Encapsulation khóa dữ liệu private sau {{0}} ổn định, giúp áp dụng {{1}} để sửa cài đặt bên trong mà không vỡ caller. Thay vì sinh setter máy móc, hãy dùng {{2}} kiểm tra luật đầu vào và tránh trả List mutable nhằm bảo vệ {{3}}.",
+    "answers": [
+      "Abstraction Barrier",
+      "Black Box Thinking",
+      "Gatekeeping",
+      "data integrity"
+    ],
+    "distractors": [
+      "White Box Thinking",
+      "Public Struct",
+      "Over-modeling"
+    ]
+  },
+  "ood-uml-m2-4": {
+    "template": "Kỹ thuật {{0}} chia tổng thể Whole thành các bộ phận Parts độc lập để ủy quyền việc thay vì nhồi vào một lớp lớn. Khi phân rã, ta xét ba trục gồm {{1}} (Fixed hay Dynamic), {{2}} (Dependent hay Independent) và {{3}} (Exclusive hay Shared).",
+    "answers": [
+      "Decomposition",
+      "Multiplicity",
+      "Lifetime",
+      "Sharing"
+    ],
+    "distractors": [
+      "Generalization",
+      "Visibility",
+      "Polymorphism"
+    ]
+  },
+  "ood-uml-m2-5": {
+    "template": "Kỹ thuật {{0}} triệt tiêu mã copy-paste theo nguyên lý {{1}} bằng cách tham số hóa ở mức Method hoặc đẩy phần chung lên {{2}}. Trước khi gộp lớp, cần xác minh quan hệ bản chất {{3}} thật để tránh kế thừa gượng ép chỉ để mượn code.",
+    "answers": [
+      "Generalization",
+      "DRY",
+      "Superclass",
+      "is-a"
+    ],
+    "distractors": [
+      "Decomposition",
+      "has-a",
+      "Subclass"
+    ]
+  },
+  "ood-uml-m2-6": {
+    "template": "Hộp UML Class Diagram có ba ngăn gồm Class Name trên cùng, {{0}} ở giữa và {{1}} ở dưới theo cú pháp tên trước kiểu sau. Khi gắn Visibility ở đầu dòng, dấu cộng biểu thị public, dấu trừ là {{2}} còn dấu thăng là {{3}}.",
+    "answers": [
+      "Attributes",
+      "Operations",
+      "private",
+      "protected"
+    ],
+    "distractors": [
+      "Collaborators",
+      "package-private",
+      "static"
+    ]
+  },
+  "ood-uml-m2-7": {
+    "template": "Trong UML, {{0}} là nét liền trơn chỉ tương tác tạm, còn {{1}} vẽ thoi rỗng phía Whole cho weak has-a khi Part sống độc lập. Riêng {{2}} dùng thoi đặc biểu thị sở hữu sinh-tử, xóa Whole mất Part nên mới an toàn khi bật {{3}}.",
+    "answers": [
+      "Association",
+      "Aggregation",
+      "Composition",
+      "orphanRemoval"
+    ],
+    "distractors": [
+      "Generalization",
+      "Realization",
+      "FetchType.LAZY"
+    ]
+  },
+  "ood-uml-m2-8": {
+    "template": "Java giới hạn đơn kế thừa bằng {{0}} từ một Superclass nhằm tránh {{1}}, vẽ bằng mũi tên nét liền tam giác rỗng trong UML. Để chặn tạo thể hiện cha trực tiếp, ta dùng {{2}} và gắn {{3}} khi ghi đè giúp bắt lỗi sai tên hàm.",
+    "answers": [
+      "extends",
+      "Data Ambiguity",
+      "abstract class",
+      "@Override"
+    ],
+    "distractors": [
+      "implements",
+      "final class",
+      "@Overload"
+    ]
+  },
+  "ood-uml-m2-9": {
+    "template": "Interface là hợp đồng hành vi chỉ gồm {{0}} mà không có instance state hay constructor. Một lớp có thể dùng {{1}} cho nhiều interface nhằm hỗ trợ đa hình cùng {{2}}, và được UML biểu diễn bằng mũi tên {{3}} đầu tam giác rỗng.",
+    "answers": [
+      "method signatures",
+      "implements",
+      "Dependency Injection",
+      "nét đứt"
+    ],
+    "distractors": [
+      "extends",
+      "nét liền",
+      "instance fields"
+    ]
+  },
+  "ood-uml-m3-1": {
+    "template": "Thiết kế tốt hướng tới {{0}} để giảm phụ thuộc giữa các module và {{1}} để mỗi lớp tập trung đúng một mục đích rõ ràng. Tránh truyền {{2}} trộn nhiều hành vi trong một hàm, đồng thời đánh giá kết nối theo ba chiều Degree, Ease và {{3}}.",
+    "answers": [
+      "Low Coupling",
+      "High Cohesion",
+      "control flag",
+      "Flexibility"
+    ],
+    "distractors": [
+      "High Coupling",
+      "Low Cohesion",
+      "Multiplicity"
+    ]
+  },
+  "ood-uml-m3-2": {
+    "template": "Nguyên lý {{0}} tách từng mối quan tâm vào module riêng thay vì để một lớp ôm nhiều vai trò. Đừng tự tạo concrete class bên trong, hãy tiêm phụ thuộc qua {{1}} rồi ủy quyền bằng {{2}} để tăng {{3}} và dễ thay thế.",
+    "answers": [
+      "Separation of Concerns",
+      "Constructor DI",
+      "Interface Delegation",
+      "Cohesion"
+    ],
+    "distractors": [
+      "Tight Coupling",
+      "Deep Inheritance",
+      "Global Singleton"
+    ]
+  },
+  "ood-uml-m3-3": {
+    "template": "Mục tiêu của {{0}} là giấu chi tiết cài đặt dễ đổi và chỉ lộ giao diện ổn định bằng phạm vi truy cập hẹp nhất. Trong Java, mức {{1}} chỉ mở trong cùng package và chặn subclass ngoài, còn {{2}} mở thêm đúng cho {{3}} ở khác package.",
+    "answers": [
+      "Information Hiding",
+      "package-private",
+      "protected",
+      "subclass"
+    ],
+    "distractors": [
+      "private",
+      "public",
+      "unrelated class"
+    ]
+  },
+  "ood-uml-m3-4": {
+    "template": "Nguyên lý {{0}} của Fred Brooks đòi hỏi hệ thống nhiều người viết vẫn nhất quán như xuất phát từ {{1}} thay vì bản vá rời rạc. Nhóm sẵn sàng bỏ tính năng lạc nhịp và giữ chuẩn chung nhờ {{2}}, Code Review cùng đội {{3}} kiểm soát kiến trúc.",
+    "answers": [
+      "Conceptual Integrity",
+      "một bộ óc",
+      "Unifying Concepts",
+      "Core Committers"
+    ],
+    "distractors": [
+      "Data Integrity",
+      "Design By Committee",
+      "nhiều bộ óc"
+    ]
+  },
+  "ood-uml-m3-5": {
+    "template": "Chỉ nên dùng extends cho quan hệ {{0}} có hành vi chuyên biệt và lớp con thay thế được lớp cha mà không vi phạm {{1}}. Khi bản chất là {{2}}, hãy chọn {{3}} để bọc helper nội bộ và tránh rò rỉ hàm sai như Stack kế thừa Vector.",
+    "answers": [
+      "is-a",
+      "LSP",
+      "has-a",
+      "Composition"
+    ],
+    "distractors": [
+      "DRY",
+      "Reuse-by-Inheritance",
+      "uses-a"
+    ]
+  },
+  "ood-uml-m3-6": {
+    "template": "Biểu đồ {{0}} mô tả thứ tự trao đổi message giữa nhiều đối tượng dọc theo {{1}} nét đứt và thanh Activation bar. Trong đó, Call message vẽ mũi tên nét liền, {{2}} vẽ nét đứt, còn rẽ nhánh if-else và vòng lặp đặt trong khung {{3}}.",
+    "answers": [
+      "Sequence Diagram",
+      "Lifeline",
+      "Return message",
+      "alt và loop"
+    ],
+    "distractors": [
+      "State Diagram",
+      "Class Diagram",
+      "entry và exit"
+    ]
+  },
+  "ood-uml-m3-7": {
+    "template": "Biểu đồ {{0}} mô tả vòng đời chuyển trạng thái của {{1}}, với hộp trạng thái chứa biến và hoạt động {{2}}. Mỗi mũi tên chuyển đổi theo cú pháp event {{3}} / action giúp loại bỏ nhánh biên bị sót khi dùng cờ boolean.",
+    "answers": [
+      "State Diagram",
+      "một đối tượng",
+      "entry/do/exit",
+      "[guard condition]"
+    ],
+    "distractors": [
+      "Sequence Diagram",
+      "nhiều đối tượng",
+      "alt và loop"
+    ]
+  },
+  "ood-uml-m3-8": {
+    "template": "Kỹ thuật {{0}} như TLA+ duyệt tự động toàn bộ không gian trạng thái để tìm Deadlock và Race Condition. Khi lập mô hình, cần thu gọn theo {{1}} để tránh {{2}}, còn khi vi phạm công cụ sẽ xuất {{3}} tái hiện từng bước.",
+    "answers": [
+      "Model Checking",
+      "Small World Assumption",
+      "State Space Explosion",
+      "Counterexample"
+    ],
+    "distractors": [
+      "Unit Testing",
+      "Sanity Checks",
+      "Memory Leak"
+    ]
+  },
+  "design-patterns-m1-1": {
+    "template": "Bộ 23 mẫu Gang of Four tạo từ vựng thiết kế chung, gồm {{0}} cô lập khởi tạo và {{1}} ghép lớp thành cấu trúc lớn. Nhóm {{2}} điều phối hành vi, còn mọi mẫu cần cài đúng ngữ cảnh thay vì áp máy móc gây {{3}}.",
+    "answers": [
+      "Creational",
+      "Structural",
+      "Behavioural",
+      "over-engineering"
+    ],
+    "distractors": [
+      "Architectural",
+      "Concurrency",
+      "Library"
+    ]
+  },
+  "design-patterns-m1-2": {
+    "template": "Singleton khóa khởi tạo trực tiếp bằng {{0}} và mở điểm truy cập toàn cục qua {{1}} để giữ duy nhất một thực thể. Khi khởi tạo trễ đa luồng theo Double-Checked Locking, cần gắn {{2}} tránh đọc đối tượng dở dang và ưu tiên {{3}} để dễ mock test.",
+    "answers": [
+      "private constructor",
+      "static getInstance()",
+      "volatile",
+      "Dependency Injection"
+    ],
+    "distractors": [
+      "protected constructor",
+      "transient",
+      "Service Locator"
+    ]
+  },
+  "design-patterns-m1-3": {
+    "template": "Simple Factory cô lập toán tử new và nhánh chọn vào nhà máy độc lập để client ủy quyền qua {{0}} theo {{1}} chung. Kỹ thuật này không thuộc 23 mẫu GoF, khác {{2}} vì không dùng subclass override và dễ vi phạm {{3}} khi sản phẩm đổi liên tục.",
+    "answers": [
+      "composition",
+      "Product interface",
+      "Factory Method",
+      "OCP"
+    ],
+    "distractors": [
+      "inheritance",
+      "Singleton",
+      "LSP"
+    ]
+  },
+  "design-patterns-m1-4": {
+    "template": "Factory Method khai báo hàm tạo trừu tượng trong {{0}} và dùng {{1}} để lớp con ghi đè quyết định sản phẩm cụ thể. Mẫu này mở rộng song song họ lớp không sửa lớp cha theo {{2}}, nhưng lạm dụng cho lớp ít đổi sẽ sinh {{3}}.",
+    "answers": [
+      "abstract Creator",
+      "kế thừa",
+      "OCP",
+      "Speculative Generality"
+    ],
+    "distractors": [
+      "Simple Factory",
+      "composition",
+      "ISP"
+    ]
+  },
+  "design-patterns-m1-5": {
+    "template": "Facade mở một {{0}} đơn giản để che giấu toàn bộ {{1}} phức tạp phía sau, giúp client tách rời phụ thuộc nội bộ. Lớp này chỉ điều phối chuyển tiếp chứ không dịch giao diện như {{2}}, và nếu nhồi nghiệp vụ sẽ phình thành {{3}}.",
+    "answers": [
+      "point of entry",
+      "subsystem",
+      "Adapter",
+      "God Class"
+    ],
+    "distractors": [
+      "Decorator",
+      "Proxy",
+      "Data Class"
+    ]
+  },
+  "design-patterns-m1-6": {
+    "template": "Adapter dịch giao diện không tương thích từ {{0}} sang {{1}} mà client kỳ vọng giúp tích hợp mã legacy không sửa gốc theo OCP. Trong Java nên ưu tiên {{2}} bọc qua {{3}} thay vì Class Adapter bị vướng giới hạn đơn kế thừa.",
+    "answers": [
+      "Adaptee",
+      "Target Interface",
+      "Object Adapter",
+      "composition"
+    ],
+    "distractors": [
+      "Facade",
+      "Proxy",
+      "inheritance"
+    ]
+  },
+  "design-patterns-m1-7": {
+    "template": "Composite tổ chức đối tượng thành {{0}} đệ quy, cho cả phần tử {{1}} lẫn nhánh cài chung Component interface để xóa instanceof. Khác {{2}} bọc 1-1 cộng dồn hành vi, nhánh giữ danh sách con 1-N nên cần chặn quan hệ vòng tránh lỗi {{3}}.",
+    "answers": [
+      "cấu trúc cây",
+      "Leaf",
+      "Decorator",
+      "StackOverflowError"
+    ],
+    "distractors": [
+      "danh sách phẳng",
+      "Observer",
+      "NullPointerException"
+    ]
+  },
+  "design-patterns-m1-8": {
+    "template": "Proxy đặt lớp đại diện cùng {{0}} đứng trước RealSubject để kiểm soát vòng đời và truy cập, như {{1}} hỗ trợ lazy loading. Mẫu này khác {{2}} do client xếp chồng cộng hành vi, và trong Spring AOP cần tránh bẫy {{3}} khiến @Transactional mất tác dụng.",
+    "answers": [
+      "Subject interface",
+      "Virtual Proxy",
+      "Decorator",
+      "self-invocation"
+    ],
+    "distractors": [
+      "Protection Proxy",
+      "Remote Proxy",
+      "Adapter"
+    ]
+  },
+  "design-patterns-m1-9": {
+    "template": "Decorator dùng {{0}} đệ quy giữ nguyên Component interface như Java I/O streams để xếp chồng lớp bọc lúc {{1}}. Mẫu này tránh {{2}} do kế thừa tĩnh gây ra, nhưng cần chú ý {{3}} vì nén trước mã hóa cho kết quả khác ngược lại.",
+    "answers": [
+      "aggregation 1-1",
+      "runtime",
+      "subclass explosion",
+      "thứ tự xếp chồng"
+    ],
+    "distractors": [
+      "aggregation 1-N",
+      "compile-time",
+      "memory leak"
+    ]
+  },
+  "design-patterns-m2-1": {
+    "template": "Template Method khóa khung thuật toán trong lớp cha bằng từ khóa {{0}} nhằm gom bước chung theo {{1}}. Bước đặc thù khai báo abstract hoặc {{2}} để lớp con ghi đè, khác {{3}} dùng composition đổi trọn thuật toán lúc chạy.",
+    "answers": [
+      "final",
+      "DRY",
+      "hook method",
+      "Strategy"
+    ],
+    "distractors": [
+      "static",
+      "YAGNI",
+      "State"
+    ]
+  },
+  "design-patterns-m2-2": {
+    "template": "Chain of Responsibility tách rời Sender khỏi {{0}} bằng cách nối nhiều Handler qua con trỏ {{1}} như FilterChain. Mắt xích khớp điều kiện sẽ xử lý còn không thì chuyển tiếp, và luôn cần {{2}} cuối chuỗi để yêu cầu không bị {{3}}.",
+    "answers": [
+      "Receiver",
+      "nextHandler",
+      "fallback handler",
+      "unhandled"
+    ],
+    "distractors": [
+      "Invoker",
+      "central hub",
+      "deadlock"
+    ]
+  },
+  "design-patterns-m2-3": {
+    "template": "State đóng gói từng trạng thái thành lớp riêng để {{0}} giữ {{1}} và ủy quyền mọi trigger, xóa chuỗi if/else dài. Các trạng thái tự chuyển tiếp lẫn nhau theo {{2}}, khác {{3}} vốn độc lập và do client chọn truyền lúc chạy.",
+    "answers": [
+      "Context",
+      "currentState",
+      "Finite State Machine",
+      "Strategy"
+    ],
+    "distractors": [
+      "Subject",
+      "nextHandler",
+      "Template Method"
+    ]
+  },
+  "design-patterns-m2-4": {
+    "template": "Strategy đóng gói họ thuật toán hoán đổi cài chung {{0}}, cho client chọn truyền vào Context lúc {{1}} qua {{2}}. Các chiến lược độc lập không biết nhau như Comparator trong Java, khác hẳn {{3}} tự chuyển đổi trạng thái nội bộ.",
+    "answers": [
+      "Strategy interface",
+      "runtime",
+      "composition",
+      "State"
+    ],
+    "distractors": [
+      "compile-time",
+      "inheritance",
+      "Template Method"
+    ]
+  },
+  "design-patterns-m2-5": {
+    "template": "Command đóng gói yêu cầu thành đối tượng độc lập để tách {{0}} khỏi Receiver, cài đặt hai hàm execute và {{1}}. Mỗi lệnh chỉ nên lưu {{2}} tối thiểu tránh phình bộ nhớ, và khi chạy lệnh mới sau Undo cần xóa sạch {{3}}.",
+    "answers": [
+      "Invoker",
+      "unexecute",
+      "delta",
+      "redoList"
+    ],
+    "distractors": [
+      "Observer",
+      "snapshot toàn bộ",
+      "historyList"
+    ]
+  },
+  "design-patterns-m2-6": {
+    "template": "Mediator đặt một {{0}} nắm toàn bộ luật giao tiếp để các {{1}} không gọi chéo nhau, giảm kết nối từ many-to-many thành one-to-many. Mẫu này điều phối tương tác hai chiều khác với {{2}} phát tin một chiều, nhưng gom quá nhiều luật sẽ sinh {{3}}.",
+    "answers": [
+      "central hub",
+      "Colleagues",
+      "Observer",
+      "God Object"
+    ],
+    "distractors": [
+      "Subscribers",
+      "Facade",
+      "Data Class"
+    ]
+  },
+  "design-patterns-m2-7": {
+    "template": "Observer thiết lập quan hệ {{0}} giúp Subject tự động gọi update một chiều khi đổi trạng thái, loại bỏ cơ chế {{1}} tốn tài nguyên. Nếu quên gọi {{2}} khi bên nghe hết vòng đời, tham chiếu mạnh sẽ gây rò rỉ bộ nhớ theo lỗi {{3}}.",
+    "answers": [
+      "one-to-many",
+      "polling",
+      "unregister",
+      "lapsed listener"
+    ],
+    "distractors": [
+      "many-to-many",
+      "lazy loading",
+      "self-invocation"
+    ]
+  },
+  "design-patterns-m3-1": {
+    "template": "MVC áp dụng {{0}} để tách {{1}} giữ dữ liệu và nghiệp vụ độc lập UI, còn View làm {{2}} tự cập nhật khi dữ liệu đổi. Controller chỉ nhận thao tác và validate đầu vào, tuyệt đối không nhồi nghiệp vụ thành {{3}}.",
+    "answers": [
+      "Separation of Concerns",
+      "Model",
+      "Observer",
+      "Fat Controller"
+    ],
+    "distractors": [
+      "ViewModel",
+      "Mediator",
+      "Data Class"
+    ]
+  },
+  "design-patterns-m3-2": {
+    "template": "Nguyên lý SRP yêu cầu mỗi lớp đạt {{0}} và giữ đúng {{1}} thay vì ôm nhiều trục nghiệp vụ. Áp dụng SRP giúp xóa {{2}} khi một lớp sửa vì nhiều lý do, nhưng không hiểu máy móc mỗi lớp chỉ chứa {{3}}.",
+    "answers": [
+      "High Cohesion",
+      "one reason to change",
+      "Divergent Change",
+      "một method"
+    ],
+    "distractors": [
+      "Tight Coupling",
+      "Shotgun Surgery",
+      "một field"
+    ]
+  },
+  "design-patterns-m3-3": {
+    "template": "Nguyên lý OCP yêu cầu module luôn {{0}} nhờ {{1}}, đồng thời đóng với sửa đổi mã ổn định tránh regression bug. Tuy nhiên nguyên lý không cấm {{2}} trong mã cũ, và tạo sẵn nhiều interface dự phòng sẽ sinh {{3}}.",
+    "answers": [
+      "open for extension",
+      "polymorphism",
+      "vá bug",
+      "Speculative Generality"
+    ],
+    "distractors": [
+      "closed for extension",
+      "thêm if/else",
+      "Duplicated Code"
+    ]
+  },
+  "design-patterns-m3-4": {
+    "template": "LSP đòi hỏi lớp con thay thế trong suốt lớp cha, không siết chặt {{0}} đầu vào và không nới lỏng {{1}} đầu ra. Compiler không kiểm tra lỗi này như ví dụ {{2}}, nên khi lệch hành vi hãy dùng {{3}} thay kế thừa.",
+    "answers": [
+      "precondition",
+      "postcondition",
+      "Square extends Rectangle",
+      "composition"
+    ],
+    "distractors": [
+      "inheritance",
+      "Fat Interface",
+      "polymorphism"
+    ]
+  },
+  "design-patterns-m3-5": {
+    "template": "Nguyên lý ISP chống lại {{0}} vốn ép lớp triển khai phải viết {{1}} rỗng cho các phương thức không dùng tới. Hãy tách thành nhiều {{2}} chuyên biệt theo từng nhóm client, đồng thời tránh {{3}} cực đoan thành hàng chục giao diện một hàm.",
+    "answers": [
+      "Fat Interface",
+      "dummy implementation",
+      "role-based interface",
+      "chẻ vụn"
+    ],
+    "distractors": [
+      "Marker Interface",
+      "wrapper class",
+      "gộp chung"
+    ]
+  },
+  "design-patterns-m3-6": {
+    "template": "DIP yêu cầu cả module cấp cao lẫn lớp cấp thấp cùng phụ thuộc {{0}} để đảo chiều phụ thuộc hạ tầng. Nên ưu tiên quan hệ {{1}} thay kế thừa, và phân biệt DIP là nguyên lý thiết kế còn {{2}} là kỹ thuật bơm phụ thuộc.",
+    "answers": [
+      "abstraction",
+      "has-a",
+      "Dependency Injection"
+    ],
+    "distractors": [
+      "concrete class",
+      "is-a",
+      "Service Locator"
+    ]
+  },
+  "design-patterns-m3-7": {
+    "template": "Law of Demeter khuyên chỉ gọi bốn {{0}} trực tiếp và dùng nguyên tắc {{1}} để xóa chuỗi gọi xuyên tầng kiểu Message Chains. Lưu ý chuỗi {{2}} trả về cùng kiểu không vi phạm quy tắc này, nhưng bọc chuyển tiếp rỗng ruột quá đà sẽ sinh {{3}}.",
+    "answers": [
+      "bạn thân",
+      "Tell, Don't Ask",
+      "Fluent API",
+      "Middle Man"
+    ],
+    "distractors": [
+      "God Class",
+      "Factory Method",
+      "Data Class"
+    ]
+  },
+  "design-patterns-m3-8": {
+    "template": "Nhóm {{0}} báo hiệu mã phình to như Data Clumps hay {{1}}, còn Couplers cảnh báo dính chặt như {{2}} móc dữ liệu lớp khác. Giải pháp là gom Value Object kèm hành vi và áp dụng {{3}} đưa hàm về đúng lớp chủ.",
+    "answers": [
+      "Bloaters",
+      "Primitive Obsession",
+      "Feature Envy",
+      "Move Method"
+    ],
+    "distractors": [
+      "Dispensables",
+      "Data Class",
+      "biến toàn cục static"
+    ]
+  },
+  "design-patterns-m3-9": {
+    "template": "Trong Change Preventers, một lý do sửa lan nhiều lớp là {{0}}, còn kế thừa bỏ thừa hàm cha thuộc OO Abusers là {{1}}. Ở nhóm {{2}} chứa mã thừa, cần dọn {{3}} vì trừu tượng hóa sớm trái nguyên lý YAGNI.",
+    "answers": [
+      "Shotgun Surgery",
+      "Refused Bequest",
+      "Dispensables",
+      "Speculative Generality"
+    ],
+    "distractors": [
+      "Divergent Change",
+      "Bloaters",
+      "Feature Envy"
+    ]
+  },
+  "design-patterns-m3-10": {
+    "template": "Refactoring cải thiện cấu trúc bên trong nhưng giữ nguyên 100% {{0}}, tiến hành từng bước {{1}} với {{2}} chạy xanh bảo vệ. Tránh trộn thêm tính năng hay viết lại big-bang, và không trừu tượng hóa sớm theo {{3}}.",
+    "answers": [
+      "hành vi bên ngoài",
+      "incremental",
+      "automated unit tests",
+      "YAGNI"
+    ],
+    "distractors": [
+      "cấu trúc nội bộ",
+      "manual testing",
+      "DRY"
+    ]
+  },
+  "software-arch-m1-1": {
+    "template": "Kiến trúc phần mềm tạo {{0}} cân bằng ngắn dài hạn, khác {{1}} chỉ xử lý cục bộ cấp lớp. Thay vì sa vào {{2}} kiểu tháp ngà, kiến trúc sư kiềm chế cơn sốt công nghệ để tránh {{3}}.",
+    "answers": [
+      "guardrails",
+      "Design Patterns",
+      "Big Design Up Front",
+      "vendor lock-in"
+    ],
+    "distractors": [
+      "Clean Code",
+      "Zero-Design",
+      "Open Standards"
+    ]
+  },
+  "software-arch-m1-2": {
+    "template": "Trong mô hình Kruchten 4+1, {{0}} mô tả chức năng miền nghiệp vụ bằng sơ đồ lớp, còn {{1}} tập trung vào hiệu năng và xử lý đồng thời. Quản lý mã nguồn thuộc {{2}}, còn tính nhất quán xuyên suốt được kiểm chứng qua {{3}}.",
+    "answers": [
+      "Logical View",
+      "Process View",
+      "Development View",
+      "+1 Scenarios"
+    ],
+    "distractors": [
+      "Network View",
+      "Data View",
+      "Security View"
+    ]
+  },
+  "software-arch-m1-3": {
+    "template": "UML Component Diagram mô tả tĩnh các khối đóng gói hộp đen, nơi ký hiệu {{0}} là giao diện cung cấp khớp vào {{1}} là giao diện đòi hỏi. Khớp nối này tạo thành {{2}}, đồng thời sơ đồ bắt buộc liệt kê đủ các {{3}} như SDK thanh toán.",
+    "answers": [
+      "Ball",
+      "Socket",
+      "Assembly Relationship",
+      "third-party libraries"
+    ],
+    "distractors": [
+      "Generalization",
+      "Private Methods",
+      "Communication Path"
+    ]
+  },
+  "software-arch-m1-4": {
+    "template": "UML Package Diagram gom phần tử vào {{0}} riêng để kiểm soát phạm vi truy cập và phát hiện sớm vòng lặp {{1}}. Khác với {{2}} mang tính công khai và bắc cầu ra ngoài, quan hệ {{3}} chỉ dùng nội bộ để chặn lan truyền.",
+    "answers": [
+      "Namespace",
+      "cyclic dependencies",
+      "import",
+      "access"
+    ],
+    "distractors": [
+      "merge",
+      "use",
+      "extends"
+    ]
+  },
+  "software-arch-m1-5": {
+    "template": "Thuộc Physical View, UML Deployment Diagram ánh xạ các tệp build vật lý gọi là {{0}} lên các hộp 3D hạ tầng gọi là {{1}}. Các máy chủ nối qua {{2}} mô tả giao thức HTTP/TCP, còn sơ đồ gắn đích danh server thật là {{3}}.",
+    "answers": [
+      "Artifacts",
+      "Nodes",
+      "Communication Path",
+      "Instance-level"
+    ],
+    "distractors": [
+      "Components",
+      "Specification-level",
+      "Assembly Link"
+    ]
+  },
+  "software-arch-m1-6": {
+    "template": "UML Activity Diagram mô tả luồng điều khiển động qua nút rẽ nhánh {{0}} và phân chia làn trách nhiệm theo vai trò bằng {{1}}. Khi xử lý song song, thanh {{2}} tách các nhánh chạy đồng thời rồi thanh {{3}} đồng bộ nhập lại an toàn.",
+    "answers": [
+      "Decision",
+      "Swimlanes",
+      "Fork",
+      "Join"
+    ],
+    "distractors": [
+      "Lifeline",
+      "Merge",
+      "State Node"
+    ]
+  },
+  "software-arch-m2-1": {
+    "template": "Phong cách OO/ADT lấy {{0}} làm trung tâm, dùng {{1}} để ẩn trạng thái nội bộ và chỉ mở tương tác qua hàm công khai. Cách tiếp cận này hợp miền giàu thực thể nhưng dư thừa với {{2}}, nên ưu tiên {{3}} hơn kế thừa sâu.",
+    "answers": [
+      "dữ liệu",
+      "Encapsulation",
+      "script tuyến tính",
+      "Composition"
+    ],
+    "distractors": [
+      "hàm thủ tục",
+      "Global State",
+      "Strict Layering"
+    ]
+  },
+  "software-arch-m2-2": {
+    "template": "Main Program & Subroutine lấy hàm làm trung tâm, gọi hàm con theo kiểu {{0}} từ hàm main và giữ nguyên tắc {{1}}. Phong cách thủ tục này không có kế thừa và phải tránh {{2}} để ngăn lỗi hiệu ứng phụ khó truy vết.",
+    "answers": [
+      "explicit invocation",
+      "One Entry, One Exit",
+      "biến toàn cục"
+    ],
+    "distractors": [
+      "implicit invocation",
+      "Event Bus",
+      "Inheritance Tree"
+    ]
+  },
+  "software-arch-m2-3": {
+    "template": "Kiến trúc Data-Centric gồm {{0}} thụ động phục vụ truy vấn và {{1}} chủ động báo cho ứng dụng vệ tinh khi dữ liệu đổi. Dù dễ thêm module đọc chung, kho trung tâm dễ thành {{2}} và dính {{3}} mỗi khi đổi cấu trúc bảng.",
+    "answers": [
+      "Passive Repository",
+      "Active Blackboard",
+      "Single Point of Failure",
+      "schema lock-in"
+    ],
+    "distractors": [
+      "Eventual Consistency",
+      "Distributed Monolith",
+      "Database-per-service"
+    ]
+  },
+  "software-arch-m2-4": {
+    "template": "Layered Architecture chia logic theo tầng: {{0}} chỉ gọi tầng liền kề, còn {{1}} mở vết khuyết nhảy tầng để giảm độ trễ. Cần tránh bẫy {{2}} khi tầng giữa chỉ pass-through vô ích và không nhầm với triển khai vật lý {{3}}.",
+    "answers": [
+      "Strict Layering",
+      "Relaxed Layering",
+      "Architecture Sinkhole",
+      "N-Tier"
+    ],
+    "distractors": [
+      "Big Ball of Mud",
+      "Shared Database",
+      "Microservices"
+    ]
+  },
+  "software-arch-m2-5": {
+    "template": "Client-Server và N-Tier tách các tầng sang tiến trình vật lý giao tiếp kiểu {{0}}, dù vẫn hợp lệ khi chạy nhiều tiến trình trên {{1}}. So với 2-Tier nối thẳng DB, 3-Tier chèn {{2}} ở giữa để giữ {{3}} gọn nhẹ.",
+    "answers": [
+      "Request-Response",
+      "cùng một máy",
+      "Application Tier",
+      "thin client"
+    ],
+    "distractors": [
+      "Event Streaming",
+      "cùng một thread",
+      "fat client"
+    ]
+  },
+  "software-arch-m2-6": {
+    "template": "Interpreter diễn giải luật nghiệp vụ lúc chạy để tăng {{0}}, còn Virtual Machine trừu tượng hóa phần cứng nhằm đạt {{1}} đa nền tảng. JVM tối ưu Bytecode nhờ {{2}}, nhưng chạy script người dùng bắt buộc có {{3}} chống RCE.",
+    "answers": [
+      "programmability",
+      "portability",
+      "JIT Compiler",
+      "sandbox"
+    ],
+    "distractors": [
+      "AOT Static Binary",
+      "bare metal",
+      "reliability"
+    ]
+  },
+  "software-arch-m2-7": {
+    "template": "State-Transition System là mô hình hành vi dạng đồ thị, trong đó nhiều nhánh ra cho cùng một sự kiện thể hiện tính {{0}}. Hệ thống giúp bắt sớm lỗi {{1}} tại trạng thái không có cạnh thoát và giữ đúng sức chứa bằng {{2}}.",
+    "answers": [
+      "non-deterministic",
+      "Deadlock",
+      "Self-loop"
+    ],
+    "distractors": [
+      "deterministic",
+      "Race Condition",
+      "Cyclic Dependency"
+    ]
+  },
+  "software-arch-m2-8": {
+    "template": "Pipes and Filters xử lý dữ liệu một chiều qua chuỗi {{0}} hộp đen nối bằng {{1}}, nơi thứ tự ghép quyết định kết quả. Mô hình hợp ETL nhưng kém với {{2}} và tốn chi phí lặp lại cho bước {{3}}.",
+    "answers": [
+      "Filter",
+      "Pipe",
+      "GUI tương tác",
+      "parse và serialize"
+    ],
+    "distractors": [
+      "ETL batch",
+      "Event Broker",
+      "SQL JOIN"
+    ]
+  },
+  "software-arch-m2-9": {
+    "template": "Kiến trúc Event-Based dùng gọi gián tiếp {{0}} qua {{1}}, cho phép một thành phần vừa phát vừa nhận sự kiện. Do không đảm bảo thứ tự chạy song song của consumer, ta cần {{2}} để chặn tranh chấp dữ liệu {{3}}.",
+    "answers": [
+      "implicit invocation",
+      "Event Bus",
+      "Binary Semaphore",
+      "Race Condition"
+    ],
+    "distractors": [
+      "explicit invocation",
+      "Direct RPC",
+      "Deadlock"
+    ]
+  },
+  "software-arch-m2-10": {
+    "template": "Publish-Subscribe tách cứng vai trò chỉ {{0}} gửi hoặc chỉ {{1}} nhận tin, mở rộng quy mô lớn bằng {{2}} định tuyến và lọc tin. Do không sửa được tin đã phát, khi có sai sót hệ thống phải gửi thêm {{3}}.",
+    "answers": [
+      "Publisher",
+      "Subscriber",
+      "Broker",
+      "correction message"
+    ],
+    "distractors": [
+      "Rollback Query",
+      "Shared DB",
+      "REST Gateway"
+    ]
+  },
+  "software-arch-m2-11": {
+    "template": "Process Control giữ hệ thống ổn định quanh {{0}} nhờ vòng {{1}} đo đầu ra chống vọt lố và vòng {{2}} đo thượng nguồn đón đầu. Với hệ tự trị như autoscaling, vòng lặp 4 bước chia sẻ kho tri thức chung là mô hình {{3}}.",
+    "answers": [
+      "Set Point",
+      "Closed-Loop Feedback",
+      "Feedforward",
+      "MAPE-K"
+    ],
+    "distractors": [
+      "Open-Loop",
+      "Event Sourcing",
+      "Saga Pattern"
+    ]
+  },
+  "software-arch-m3-1": {
+    "template": "Quality Attributes vận hành gồm Availability, Security và Performance đo bằng Throughput cùng {{0}}, luôn cần định lượng qua {{1}}. Ở góc nhìn dev, thuộc tính đắt nhất để thêm sửa tính năng là {{2}}, và cần tránh rủi ro {{3}} khi chỉ một người nắm hệ thống.",
+    "answers": [
+      "Latency",
+      "SLO/SLA",
+      "Modifiability",
+      "bus factor = 1"
+    ],
+    "distractors": [
+      "Maintainability",
+      "Usability",
+      "Story Points"
+    ]
+  },
+  "software-arch-m3-2": {
+    "template": "Quality Attribute Scenario chuẩn hóa NFR gồm 6 phần, từ sự kiện kích thích {{0}}, chế độ chạy {{1}} đến thành phần bị tác động. Để nghiệm thu khách quan, kịch bản bắt buộc có chỉ số đo {{2}} và tránh chỉ viết {{3}}.",
+    "answers": [
+      "Stimulus",
+      "Environment",
+      "Response Measure",
+      "happy path"
+    ],
+    "distractors": [
+      "Stimulus Source",
+      "User Story",
+      "Edge Case"
+    ]
+  },
+  "software-arch-m3-3": {
+    "template": "Vượt lên {{0}} chỉ đo Modifiability, phương pháp {{1}} thẩm định đánh đổi đa thuộc tính với các chuyên gia ngoài khách quan. Công cụ lõi là {{2}} chấm ưu tiên ASRs rồi gom rủi ro tìm thấy thành {{3}} gắn Business Drivers.",
+    "answers": [
+      "SAAM",
+      "ATAM",
+      "Utility Tree",
+      "Risk Themes"
+    ],
+    "distractors": [
+      "Code Review",
+      "Decision Tree",
+      "Sprint Backlog"
+    ]
+  },
+  "software-arch-m3-4": {
+    "template": "Trong ATAM, tham số tác động mạnh lên đúng một thuộc tính chất lượng gọi là {{0}}. Khi cùng quyết định làm từ hai thuộc tính biến động ngược chiều như Latency với Availability, nó trở thành {{1}} giúp phân loại {{2}}.",
+    "answers": [
+      "Sensitivity Point",
+      "Trade-off Point",
+      "Risks và Non-Risks"
+    ],
+    "distractors": [
+      "Single Point of Failure",
+      "Utility Tree",
+      "Business Drivers"
+    ]
+  },
+  "software-arch-m3-5": {
+    "template": "Định luật {{0}} chỉ ra kiến trúc phần mềm luôn phản chiếu cấu trúc giao tiếp của tổ chức. Chiến lược {{1}} thiết kế API contracts trước rồi chia team tự chủ, đồng thời tách {{2}} để triệt tiêu {{3}}.",
+    "answers": [
+      "Conway's Law",
+      "Inverse Conway Maneuver",
+      "Platform Team",
+      "paired integrations"
+    ],
+    "distractors": [
+      "Moore's Law",
+      "DBA Silo Team",
+      "loose coupling"
+    ]
+  },
+  "software-arch-m3-6": {
+    "template": "Product Lines xây {{0}} cho họ trên hai sản phẩm: khối {{1}} phát triển lõi chung còn {{2}} lắp cấu hình tạo từng sản phẩm. Cần giữ tính năng riêng {{3}} ngoài lõi và chọn Binding Time nhẹ nhất.",
+    "answers": [
+      "Reference Architecture",
+      "Domain Engineering",
+      "Application Engineering",
+      "Product-specifics"
+    ],
+    "distractors": [
+      "Commonalities",
+      "Dynamic Runtime",
+      "Modular Monolith"
+    ]
+  },
+  "soa-rest-m1-1": {
+    "template": "SOA tách nghiệp vụ thành Service chạy ngoài tiến trình theo mô hình {{0}}, đảm bảo ghép lỏng {{1}} và độc lập ngôn ngữ. Dịch vụ có tính {{2}} để tự mô tả hợp đồng, nhưng khác Component nội bộ vì chịu rủi ro {{3}}.",
+    "answers": [
+      "Requester - Provider",
+      "Loosely Coupled",
+      "Self-Describing",
+      "mạng và độ trễ"
+    ],
+    "distractors": [
+      "Tightly Coupled",
+      "Self-Advertising",
+      "Shared Memory"
+    ]
+  },
+  "soa-rest-m1-2": {
+    "template": "Cần phân biệt {{0}} là hạ tầng mạng TCP/IP với {{1}} chạy trên giao thức HTTP và HTML. Khác {{2}} chỉ gồm 3 tầng thiếu Application Layer, mô hình {{3}} có 4 tầng sinh HTML cá nhân hóa theo từng người dùng.",
+    "answers": [
+      "Internet",
+      "World Wide Web",
+      "Static Web",
+      "Dynamic Web"
+    ],
+    "distractors": [
+      "Intranet",
+      "Web Service",
+      "SOA Gateway"
+    ]
+  },
+  "soa-rest-m1-3": {
+    "template": "Trong phát triển web, {{0}} dựng cấu trúc bằng thẻ cố định còn bố cục màu sắc do {{1}} đảm nhiệm. Khi trao đổi dữ liệu, {{2}} hỗ trợ tự định nghĩa thẻ cùng XSD Schema, còn {{3}} là định dạng key-value siêu nhẹ.",
+    "answers": [
+      "HTML",
+      "CSS",
+      "XML",
+      "JSON"
+    ],
+    "distractors": [
+      "SVG",
+      "WSDL",
+      "DOM"
+    ]
+  },
+  "soa-rest-m1-4": {
+    "template": "HTTP là giao thức {{0}} nên không lưu trạng thái phiên trên máy chủ mà dựa vào Cookie hay Token đính kèm trong mỗi yêu cầu. Trong nhóm phương thức HTTP, {{1}} vừa Safe vừa Idempotent, còn retry {{2}} khi nghẽn mạng dễ tạo đơn trùng nếu thiếu mã {{3}}.",
+    "answers": [
+      "Stateless",
+      "GET",
+      "POST",
+      "Idempotency-Key"
+    ],
+    "distractors": [
+      "Stateful",
+      "PUT",
+      "DELETE"
+    ]
+  },
+  "soa-rest-m1-5": {
+    "template": "JavaScript chạy thông dịch tại trình duyệt để chỉnh sửa trực tiếp cây đối tượng {{0}} nhằm phản hồi tức thì. Kỹ thuật {{1}} giúp gọi API ngầm không tải lại trang, nhưng hệ thống vẫn bắt buộc {{2}} để chống gọi lén qua curl.",
+    "answers": [
+      "HTML DOM",
+      "AJAX/Fetch",
+      "validate ở server"
+    ],
+    "distractors": [
+      "XML Schema",
+      "Full Page Reload",
+      "chỉ validate ở client"
+    ]
+  },
+  "soa-rest-m1-6": {
+    "template": "RPC dùng ngôn ngữ giao diện {{0}} để tự sinh Client và Server Stub, kết hợp {{1}} đóng gói tham số lẫn ngữ cảnh gọi hàm qua mạng. Trên Cloud, ta ưu tiên {{2}} qua Directory Server thay vì gắn cứng IP bằng {{3}}.",
+    "answers": [
+      "IDL",
+      "Marshalling",
+      "Dynamic Binding",
+      "Static Binding"
+    ],
+    "distractors": [
+      "Unmarshalling",
+      "Direct Socket",
+      "Auto-Retry"
+    ]
+  },
+  "soa-rest-m1-7": {
+    "template": "Khác {{0}} chỉ chạy Java-to-Java trên JVM, {{1}} hỗ trợ OOP phân tán đa ngôn ngữ qua bộ môi giới {{2}} nối Stub với Skeleton. Lạm dụng Location Transparency dễ tạo {{3}} gọi getter vụn qua mạng làm sập hiệu năng.",
+    "answers": [
+      "Java RMI",
+      "CORBA",
+      "ORB",
+      "chatty interface"
+    ],
+    "distractors": [
+      "SOAP",
+      "ESB",
+      "coarse-grained API"
+    ]
+  },
+  "soa-rest-m2-1": {
+    "template": "Nối điểm-tới-điểm sinh ra {{0}} cầu nối phức tạp, nên tích hợp nội bộ dùng {{1}} gom gọn về N kết nối. Khi tích hợp đối tác {{2}}, chuẩn mở WS-* giữ trọn tường lửa nội bộ nhưng vẫn phải thống nhất {{3}}.",
+    "answers": [
+      "N(N-1)/2",
+      "EAI",
+      "B2B",
+      "ngữ nghĩa nghiệp vụ"
+    ],
+    "distractors": [
+      "O(log N)",
+      "Direct Point-to-Point",
+      "cùng ngôn ngữ"
+    ]
+  },
+  "soa-rest-m2-2": {
+    "template": "Gói XML của SOAP gồm Envelope bọc ngoài, {{0}} chứa metadata WS-Security và {{1}} chứa dữ liệu hoặc thẻ lỗi Fault. Dù độc lập giao thức qua SMTP hay JMS, SOAP trên HTTP luôn ép dùng {{2}} nên đánh mất {{3}}.",
+    "answers": [
+      "Header",
+      "Body",
+      "POST",
+      "HTTP caching"
+    ],
+    "distractors": [
+      "Footer",
+      "GET",
+      "JSON Parsing"
+    ]
+  },
+  "soa-rest-m2-3": {
+    "template": "WSDL 2.0 tách phần {{0}} gồm types và interfaces khỏi phần {{1}} gắn bindings và endpoint. Hợp đồng XML này giúp sinh stub tự động kiểu {{2}}, đồng thời mô tả mẫu bất đồng bộ One-Way cùng {{3}}.",
+    "answers": [
+      "Abstract",
+      "Concrete",
+      "Contract-First",
+      "Notification"
+    ],
+    "distractors": [
+      "Code-First",
+      "Solicit-Response",
+      "UDDI Registry"
+    ]
+  },
+  "soa-rest-m2-4": {
+    "template": "UDDI vận hành theo vòng đời {{0}}, chia danh bạ thành White Pages cho doanh nghiệp, {{1}} theo ngành nghề và Green Pages cho thông số kỹ thuật. Trong đó {{2}} chỉ trỏ tới WSDL gốc và việc khám phá luôn diễn ra ở {{3}}.",
+    "answers": [
+      "Publish-Find-Bind",
+      "Yellow Pages",
+      "tModel",
+      "design-time"
+    ],
+    "distractors": [
+      "runtime",
+      "SOAP Envelope",
+      "Blue Pages"
+    ]
+  },
+  "soa-rest-m2-5": {
+    "template": "Khác {{0}} chỉ gọi phối hợp rời rạc, {{1}} bắt buộc đóng gói thành Composite Service mới có interface riêng. WS-BPEL theo mô hình {{2}} dùng nhạc trưởng trung tâm dễ trace, đối lập với {{3}} hướng sự kiện lỏng lẻo.",
+    "answers": [
+      "Coordination",
+      "Composition",
+      "Orchestration",
+      "Choreography"
+    ],
+    "distractors": [
+      "Aggregation",
+      "Event Sourcing",
+      "Service Discovery"
+    ]
+  },
+  "soa-rest-m3-1": {
+    "template": "REST là {{0}} hướng tài nguyên chứ không phải giao thức, cấm lưu session trên server nhờ ràng buộc {{1}} để dễ scale ngang. Kết hợp {{2}} với ETag giảm tải lặp, còn Richardson Level 3 bắt buộc trả liên kết {{3}}.",
+    "answers": [
+      "phong cách kiến trúc",
+      "Stateless",
+      "Cacheable",
+      "HATEOAS"
+    ],
+    "distractors": [
+      "giao thức mạng",
+      "Stateful",
+      "SOAP Envelope"
+    ]
+  },
+  "soa-rest-m3-2": {
+    "template": "REST chuẩn chỉ dùng {{0}} trong URI, tách rõ header {{1}} khai báo định dạng body gửi và {{2}} chọn định dạng phản hồi. Khi cập nhật, {{3}} chỉ sửa một phần thay vì thay toàn bộ như PUT.",
+    "answers": [
+      "danh từ số nhiều",
+      "Content-Type",
+      "Accept",
+      "PATCH"
+    ],
+    "distractors": [
+      "động từ hành động",
+      "POST",
+      "Authorization"
+    ]
+  },
+  "soa-rest-m3-3": {
+    "template": "Microservices tách dịch vụ theo {{0}} gắn {{1}} độc lập, giao tiếp nhẹ qua dumb pipes để scale riêng từng khối. Đổi lại hệ thống chấp nhận {{2}} với Saga, và sẽ thành phản mẫu {{3}} nếu dùng chung một DB.",
+    "answers": [
+      "Bounded Context",
+      "Database-per-service",
+      "Eventual Consistency",
+      "Distributed Monolith"
+    ],
+    "distractors": [
+      "Strong ACID",
+      "Shared Database",
+      "ESB trung tâm"
+    ]
+  },
+  "postgres-sql-c1": {
+    "template": "Với Composite Index B-Tree, PostgreSQL tuân thủ quy tắc {{0}} nên truy vấn bỏ cột đầu hoặc bọc hàm sẽ bỏ index và rớt về {{1}}. Để đọc dữ liệu ngay tại nút lá không chạm bảng Heap, ta kèm cột đọc bằng {{2}} nhằm kích hoạt {{3}}.",
+    "answers": [
+      "Leftmost Prefix",
+      "Seq Scan",
+      "INCLUDE",
+      "Index Only Scan"
+    ],
+    "distractors": [
+      "Bitmap Heap Scan",
+      "Hash Index",
+      "CLUSTER"
+    ]
+  },
+  "postgres-sql-c2": {
+    "template": "Khi tối ưu truy vấn chậm trên PostgreSQL, lệnh {{0}} chạy SQL thật để đo thời gian, số dòng thực và trang RAM/đĩa nên thao tác ghi phải bọc trong {{1}}. Với phân trang sâu, hãy bỏ OFFSET và chuyển sang {{2}} để giữ tốc độ O(log N).",
+    "answers": [
+      "EXPLAIN (ANALYZE, BUFFERS)",
+      "BEGIN ... ROLLBACK",
+      "Keyset Pagination"
+    ],
+    "distractors": [
+      "VACUUM ANALYZE",
+      "AUTOCOMMIT",
+      "Seq Scan"
+    ]
+  },
+  "postgres-sql-c3": {
+    "template": "Để tăng tốc tìm chuỗi con bằng ILIKE có dấu % ở đầu, ta bật extension {{0}} kết hợp chỉ mục đảo {{1}} ánh xạ cụm 3 ký tự tới dòng dữ liệu. Thêm {{2}} giúp thu gọn dung lượng index, nhưng câu SELECT bắt buộc lặp đúng mệnh đề {{3}}.",
+    "answers": [
+      "pg_trgm",
+      "GIN",
+      "Partial Index",
+      "WHERE"
+    ],
+    "distractors": [
+      "pg_stat_statements",
+      "B-Tree",
+      "ORDER BY"
+    ]
+  },
+  "postgres-sql-c4": {
+    "template": "PostgreSQL mặc định chạy ở mức {{0}}, còn mức Repeatable Read dùng Snapshot nên chặn được Phantom Read nhưng vẫn có thể dính lỗi {{1}}. Để loại bỏ hoàn toàn dị thường này, ta bật {{2}} và bắt buộc viết logic retry khi gặp mã lỗi {{3}}.",
+    "answers": [
+      "Read Committed",
+      "Write Skew",
+      "Serializable",
+      "SQLSTATE 40001"
+    ],
+    "distractors": [
+      "Read Uncommitted",
+      "Dirty Read",
+      "SQLSTATE 40P01"
+    ]
+  },
+  "postgres-sql-c5": {
+    "template": "Nhờ MVCC gắn cặp cột ẩn {{0}}, luồng đọc và ghi trong PostgreSQL không chặn nhau nhưng mỗi lệnh UPDATE lại tạo {{1}} ngay trong Heap. Tiến trình nền {{2}} tái sử dụng chỗ trống và chống XID Wraparound, miễn không bị phiên {{3}} treo dài ghim snapshot.",
+    "answers": [
+      "xmin/xmax",
+      "Dead Tuples",
+      "Autovacuum",
+      "idle in transaction"
+    ],
+    "distractors": [
+      "Undo Log",
+      "WAL Writer",
+      "Buffer Pool"
+    ]
+  },
+  "postgres-sql-c6": {
+    "template": "Khi ít tranh chấp, Optimistic Locking dùng cột {{0}} phát hiện xung đột lúc UPDATE rồi cho ứng dụng retry. Khi tranh chấp cao, ta khóa độc quyền dòng bằng {{1}} kèm lock_timeout, còn nhiều worker lấy job song song thêm {{2}} để bỏ qua dòng đang khóa.",
+    "answers": [
+      "@Version",
+      "SELECT FOR UPDATE",
+      "SKIP LOCKED"
+    ],
+    "distractors": [
+      "@Transient",
+      "NOWAIT",
+      "READ UNCOMMITTED"
+    ]
+  },
+  "postgres-sql-c7": {
+    "template": "Deadlock xảy ra khi hai giao dịch khóa chéo tài nguyên tạo chu trình {{0}}, khiến PostgreSQL chạy Wait-For Graph và hủy một nạn nhân với mã {{1}}. Để triệt tiêu tận gốc, mọi luồng phải tuân thủ {{2}} theo ID tăng dần và luôn thêm {{3}} trước FOR UPDATE.",
+    "answers": [
+      "Circular Wait",
+      "SQLSTATE 40P01",
+      "Lock Ordering",
+      "ORDER BY"
+    ],
+    "distractors": [
+      "Write Skew",
+      "SQLSTATE 40001",
+      "GROUP BY"
+    ]
+  },
+  "postgres-sql-c8": {
+    "template": "Để xóa lỗi Cross-Schema N+1 ở mô hình Schema-per-Tenant, ta gom vòng lặp SQL thành một lệnh {{0}} nhằm tránh bước khử trùng của UNION. Trước khi ghép tên schema động, backend bắt buộc xác thực bằng {{1}} chống SQL Injection và kiểm quyền sở hữu để chặn {{2}}.",
+    "answers": [
+      "UNION ALL",
+      "Allowlist",
+      "IDOR"
+    ],
+    "distractors": [
+      "CROSS JOIN",
+      "Regex Blacklist",
+      "CSRF"
+    ]
+  },
+  "postgres-sql-c9": {
+    "template": "Để rolling update không downtime, mẫu {{0}} chia thay đổi schema làm ba pha từ thêm cột nullable, đồng bộ dữ liệu tới xóa cột cũ. Khi tạo index bảng lớn hãy dùng {{1}} ngoài transaction tránh chặn ghi, và gắn CHECK với tùy chọn {{2}} trước khi VALIDATE CONSTRAINT.",
+    "answers": [
+      "Expand-Contract",
+      "CREATE INDEX CONCURRENTLY",
+      "NOT VALID"
+    ],
+    "distractors": [
+      "Big-Bang Cutover",
+      "REINDEX TABLE",
+      "ACCESS EXCLUSIVE"
+    ]
+  },
+  "jpa-jvm-concurrency-c1": {
+    "template": "HashMap dùng mảng bucket lũy thừa 2 và chuyển chuỗi xung đột sang {{0}} khi bucket đạt 8 node đồng thời capacity tối thiểu {{1}}. Vượt ngưỡng {{2}} sẽ kích hoạt resize gấp đôi, còn sửa trường của key {{3}} sau khi put làm đổi hashCode gây rò bộ nhớ.",
+    "answers": [
+      "Red-Black Tree",
+      "64",
+      "Load Factor 0.75",
+      "mutable"
+    ],
+    "distractors": [
+      "AVL Tree",
+      "16",
+      "immutable"
+    ]
+  },
+  "jpa-jvm-concurrency-c2": {
+    "template": "JVM nạp lớp theo cơ chế {{0}} để ngăn mã ứng dụng giả mạo lớp lõi JDK, đồng thời tách bộ nhớ chung như Heap hay Metaspace khỏi {{1}} riêng từng thread. Trong container, hãy cấu hình {{2}} thay vì ép -Xmx sát trần RAM để tránh bị {{3}} tiêu diệt.",
+    "answers": [
+      "Parent-First Delegation",
+      "JVM Stack",
+      "MaxRAMPercentage",
+      "OOMKiller"
+    ],
+    "distractors": [
+      "Child-First Loading",
+      "Code Cache",
+      "Compressed OOPs"
+    ]
+  },
+  "jpa-jvm-concurrency-c3": {
+    "template": "JVM thu gom rác bằng cách truy vết từ {{0}} nên xử lý được vòng tham chiếu, còn G1GC chia Heap thành nhiều region để tối ưu pause time. Khi ứng dụng rò RAM do {{1}} quên gọi remove(), hãy chụp Heap Dump và soi {{2}} trên MAT thay vì tăng -Xmx.",
+    "answers": [
+      "GC Roots",
+      "ThreadLocal",
+      "Dominator Tree"
+    ],
+    "distractors": [
+      "Reference Counting",
+      "WeakReference",
+      "Humongous Object"
+    ]
+  },
+  "jpa-jvm-concurrency-c4": {
+    "template": "Từ khóa {{0}} bảo đảm visibility giữa CPU cache và chống đảo lệnh theo luật {{1}}, nhưng không làm phép count++ nguyên tử. Để tránh pinning trên Virtual Thread ta đổi synchronized sang {{2}}, còn bộ đếm tải cao nên dùng {{3}} để tránh tranh chấp CAS.",
+    "answers": [
+      "volatile",
+      "Happens-Before",
+      "ReentrantLock",
+      "LongAdder"
+    ],
+    "distractors": [
+      "transient",
+      "CountDownLatch",
+      "Busy Waiting"
+    ]
+  },
+  "jpa-jvm-concurrency-c5": {
+    "template": "Khi nhận tác vụ vượt corePoolSize, ThreadPoolExecutor đẩy việc vào {{0}} trước khi mở thêm thread tới maximumPoolSize rồi mới kích hoạt {{1}}. Với tác vụ I/O trên CompletableFuture, luôn truyền bounded Executor riêng kèm {{2}} để không làm treo {{3}} của JVM.",
+    "answers": [
+      "workQueue",
+      "RejectionPolicy",
+      "orTimeout",
+      "ForkJoinPool.commonPool"
+    ],
+    "distractors": [
+      "newFixedThreadPool",
+      "keepAliveTime",
+      "ScheduledExecutor"
+    ]
+  },
+  "jpa-jvm-concurrency-c6": {
+    "template": "Persistence Context dùng cơ chế {{0}} so snapshot để tự sinh UPDATE, nên luồng chỉ đọc cần bật readOnly cho nhẹ RAM. Khi xử lý batch lớn, hãy gọi {{1}} định kỳ, chọn sinh khóa {{2}} để bật JDBC batch và tắt {{3}} tránh giữ connection lúc render HTTP.",
+    "answers": [
+      "Dirty Checking",
+      "flush() và clear()",
+      "SEQUENCE",
+      "open-in-view"
+    ],
+    "distractors": [
+      "IDENTITY",
+      "2nd-Level Cache",
+      "Detached"
+    ]
+  },
+  "jpa-jvm-concurrency-c7": {
+    "template": "Lỗi N+1 xảy ra khi duyệt quan hệ LAZY trong vòng lặp, nhưng cấm đổi sang {{0}} vì sẽ kéo thừa dữ liệu. Ghép {{1}} trên collection kèm Pageable ép Hibernate phân trang trong RAM, nên hãy tách 2 bước theo ID hoặc gắn {{2}}, còn luồng chỉ đọc ưu tiên {{3}}.",
+    "answers": [
+      "FetchType.EAGER",
+      "JOIN FETCH",
+      "@BatchSize",
+      "DTO Projection"
+    ],
+    "distractors": [
+      "FetchType.LAZY",
+      "Native Query",
+      "CascadeType.ALL"
+    ]
+  },
+  "jpa-jvm-concurrency-c8": {
+    "template": "Spring @Transactional hoạt động qua {{0}} nên gọi nội bộ bằng this hoặc hàm private sẽ không mở giao dịch. Mặc định Spring chỉ tự rollback với {{1}} nên Checked Exception cần thêm {{2}}, và cần cẩn trọng {{3}} vì mượn connection thứ hai dễ cạn pool.",
+    "answers": [
+      "AOP Proxy",
+      "RuntimeException",
+      "rollbackFor",
+      "REQUIRES_NEW"
+    ],
+    "distractors": [
+      "REQUIRED",
+      "noRollbackFor",
+      "ClassLoader"
+    ]
+  },
+  "jpa-jvm-concurrency-c9": {
+    "template": "Callback {{0}} kích hoạt lúc Hibernate flush trước khi commit thật, nên tác vụ hậu kỳ cần dùng @TransactionalEventListener ở pha {{1}}. Ngoài ra, cấu hình {{2}} âm thầm loại cột khỏi câu UPDATE, còn lệnh @Modifying phải bật {{3}} để xả 1st-Level Cache tránh đọc bản stale.",
+    "answers": [
+      "@PostUpdate",
+      "AFTER_COMMIT",
+      "updatable = false",
+      "clearAutomatically"
+    ],
+    "distractors": [
+      "BEFORE_COMMIT",
+      "nullable = false",
+      "flushAutomatically"
+    ]
+  },
+  "security-react-sysdesign-c1": {
+    "template": "Cấm lưu JWT trong {{0}} vì dễ bị XSS đánh cắp; thay vào đó hãy dùng Access Token ngắn hạn kèm {{1}} hoặc cookie gắn cờ {{2}} chặn JavaScript đọc. Vì WebSocket bỏ qua HTTP Filter sau handshake, backend bắt buộc xác thực JWT tại khung {{3}}.",
+    "answers": [
+      "localStorage",
+      "Refresh Token Rotation",
+      "HttpOnly",
+      "STOMP CONNECT"
+    ],
+    "distractors": [
+      "Base64",
+      "CORS Header",
+      "HTTP OPTIONS"
+    ]
+  },
+  "security-react-sysdesign-c2": {
+    "template": "Để chặn SQL Injection, ta truyền giá trị bằng {{0}} và lọc tên cột động qua Allowlist, còn chống XSS cần kết hợp Output Encoding với {{1}}. Mật khẩu bắt buộc băm chậm bằng {{2}}, còn Rate Limiting dùng Redis Lua sẽ trả mã {{3}} khi vượt ngưỡng.",
+    "answers": [
+      "Prepared Statement",
+      "CSP",
+      "BCrypt / Argon2",
+      "HTTP 429"
+    ],
+    "distractors": [
+      "SHA-256",
+      "HTTP 403",
+      "CORS"
+    ]
+  },
+  "security-react-sysdesign-c3": {
+    "template": "Trong giai đoạn Reconciliation, React cần prop {{0}} ổn định thay cho chỉ số mảng để không ghép nhầm state của phần tử. Khi gọi API trong useEffect, hãy dọn request cũ bằng {{1}} chặn race condition, khai báo đủ dependency tránh {{2}} và tách Server State sang {{3}}.",
+    "answers": [
+      "key",
+      "AbortController",
+      "Stale Closure",
+      "TanStack Query"
+    ],
+    "distractors": [
+      "ref",
+      "useMemo",
+      "Prop Drilling"
+    ]
+  },
+  "security-react-sysdesign-c4": {
+    "template": "Thay vì nhiều cờ boolean dễ xung đột, hãy mô hình hóa trạng thái UI bằng {{0}} và dùng kiểu {{1}} để bắt thiếu nhánh lúc biên dịch. Vì {{2}} xóa sạch kiểu khi chạy JS, dữ liệu API phải xem là {{3}} và validate runtime thay vì ép bằng as.",
+    "answers": [
+      "Discriminated Unions",
+      "never",
+      "Type Erasure",
+      "unknown"
+    ],
+    "distractors": [
+      "any",
+      "void",
+      "Type Casting"
+    ]
+  },
+  "security-react-sysdesign-c5": {
+    "template": "Đọc tồn kho lên app rồi trừ là lỗi {{0}} gây âm kho, nên một SKU tải thường hãy dùng {{1}} tại DB. Khi Flash Sale, ta chắn hot row bằng {{2}} nguyên tử kèm Message Queue, còn DB giữ vai trò nguồn chân lý cùng {{3}}.",
+    "answers": [
+      "Check-Then-Act",
+      "Atomic Conditional Update",
+      "Redis Lua Script",
+      "Reservation TTL"
+    ],
+    "distractors": [
+      "Cache-Aside",
+      "Eventual Consistency",
+      "Optimistic Retry"
+    ]
+  },
+  "security-react-sysdesign-c6": {
+    "template": "Vì HTTP POST không idempotent, client phải gửi một {{0}} cố định qua mọi lần retry và DB đặt ràng buộc {{1}} để chặn trùng nguyên tử. Khi gặp lại khóa cũ, server đối chiếu băm {{2}} của payload: khớp trả đơn cũ, còn lệch nội dung phải báo {{3}}.",
+    "answers": [
+      "Idempotency-Key",
+      "UNIQUE",
+      "SHA-256",
+      "409 Conflict"
+    ],
+    "distractors": [
+      "ETag",
+      "Redis TTL",
+      "404 Not Found"
+    ]
+  },
+  "security-react-sysdesign-c7": {
+    "template": "Transactional Outbox xóa lỗi {{0}} bằng cách ghi sự kiện vào bảng Outbox trong cùng local transaction với nghiệp vụ. Relay Worker nhận job nhờ {{1}} hoặc CDC Debezium, đẩy bản ghi lỗi quá số lần thử sang {{2}} và đòi hỏi consumer phải {{3}} vì ngữ nghĩa At-Least-Once.",
+    "answers": [
+      "Dual-Write",
+      "FOR UPDATE SKIP LOCKED",
+      "DLQ",
+      "Idempotent"
+    ],
+    "distractors": [
+      "Two-Phase Commit",
+      "SELECT FOR SHARE",
+      "Exactly-Once"
+    ]
+  },
+  "security-react-sysdesign-c8": {
+    "template": "Với chiến lược {{0}}, ứng dụng cập nhật DB trước rồi xóa cache ở pha AFTER_COMMIT, đồng thời dùng {{1}} đồng bộ việc xóa Caffeine giữa các pod. Ta phòng Penetration bằng {{2}}, trị Stampede nhờ Single-Flight và tránh Cache Avalanche bằng cách cộng thêm {{3}}.",
+    "answers": [
+      "Cache-Aside",
+      "Redis Pub/Sub",
+      "Bloom Filter",
+      "TTL jitter"
+    ],
+    "distractors": [
+      "Write-Behind",
+      "noeviction",
+      "Fixed TTL"
+    ]
+  },
+  "security-react-sysdesign-c9": {
+    "template": "Trong Java, hãy cài Stack bằng {{0}} thay cho java.util.Stack có synchronized, còn bài toán chuỗi con liên tiếp dùng {{1}}. Để xây {{2}} đạt O(1) mọi thao tác get/put, ta kết hợp HashMap với {{3}} và nhớ xóa khóa bị đuổi khỏi map.",
+    "answers": [
+      "ArrayDeque",
+      "Sliding Window",
+      "LRU Cache",
+      "Doubly-Linked List"
+    ],
+    "distractors": [
+      "ArrayList",
+      "Singly-Linked List",
+      "Binary Search"
+    ]
+  }
+}

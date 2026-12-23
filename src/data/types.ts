@@ -37,6 +37,12 @@ export interface LessonGuide {
   references: LessonReference[];
 }
 
+export interface ClozeGame {
+  template: string;
+  answers: string[];
+  distractors: string[];
+}
+
 export interface ConceptItem {
   id: string;
   trackId: string;
@@ -54,6 +60,7 @@ export interface ConceptItem {
   tags: string[];
   recallKeys?: RecallKey[];
   guide?: LessonGuide;
+  clozeGame?: ClozeGame;
 }
 
 export interface ComparisonItem {

@@ -44,8 +44,8 @@ const SEQUENTIAL_STEPS = [
   },
   {
     step: '02',
-    title: 'Che bài & Viết lại Key',
-    desc: 'Tự diễn đạt lại các từ khóa cốt lõi từ trí nhớ. Pass (≥ 65% key) mới MỞ KHÓA bài tiếp theo.',
+    title: 'Mini-game điền chỗ trống',
+    desc: 'Kéo các từ khóa cốt lõi vào đúng chỗ trống (có từ gây nhiễu) để mở khóa bài tiếp theo.',
     color: '#059669',
   },
   {
@@ -134,8 +134,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
               Lộ Trình Ôn Phỏng Vấn Tuần Tự Từ Cơ Bản Đến Nâng Cao
             </h1>
             <p className="page-subtitle" style={{ fontSize: 14.5, maxWidth: 680 }}>
-              Học từng bài chắc nịch, tự viết lại Key cốt lõi để mở khóa bài kế tiếp, hoàn thành chặng
-              để mở khóa Đề Test Chặng. Toàn bộ tiến độ được lưu tự động trên trình duyệt.
+              Học gọn từng bài trong 30 giây, kéo thả từ khóa điền chỗ trống để mở bài kế tiếp, hoàn thành chặng
+              để mở khóa Đề Test Chặng. Tiến độ tự động lưu trên trình duyệt.
             </p>
 
             {/* Continue Where You Left Off CTA */}
@@ -234,7 +234,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
       <section className="grid-4">
         <div className="card card-hover" style={{ cursor: 'pointer' }} onClick={() => onNavigate('learn')}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-subtle)' }}>BÀI ĐÃ PASS VIẾT KEY</span>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-subtle)' }}>BÀI ĐÃ MỞ KHÓA</span>
             <KeyRound size={17} color="var(--text-subtle)" />
           </div>
           <div style={{ fontSize: 28, fontWeight: 800, marginTop: 8 }}>

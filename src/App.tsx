@@ -158,7 +158,7 @@ export const App: React.FC = () => {
               fontWeight: 700,
             }}
           >
-            <span>Đã pass viết Key</span>
+            <span>Bài đã hoàn thành</span>
             <span>
               {passedLessonsCount}/{ALL_CONCEPTS.length} ({masteredPct}%)
             </span>

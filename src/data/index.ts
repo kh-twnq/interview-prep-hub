@@ -5,7 +5,9 @@ import companyPacksRaw from './companyPacks.json';
 import cvVaultRaw from './cvVault.json';
 import recallKeysRaw from './recallKeys.json';
 import lessonGuidesRaw from './lessonGuides.json';
+import clozeGamesRaw from './clozeGames.json';
 import type {
+  ClozeGame,
   CompanyInterviewPack,
   ComparisonItem,
   ConceptItem,
@@ -37,6 +39,7 @@ const sheetTracks = sheetTracksRaw as KnowledgeTrack[];
 const extraTracks = extraTracksRaw as KnowledgeTrack[];
 const recallKeyMap = recallKeysRaw as Record<string, RecallKey[]>;
 const lessonGuideMap = lessonGuidesRaw as Record<string, LessonGuide>;
+const clozeGameMap = clozeGamesRaw as Record<string, ClozeGame>;
 
 export const ALL_TRACKS: KnowledgeTrack[] = [...sheetTracks, ...extraTracks]
   .map((track) => ({
@@ -45,6 +48,7 @@ export const ALL_TRACKS: KnowledgeTrack[] = [...sheetTracks, ...extraTracks]
       ...c,
       recallKeys: recallKeyMap[c.id] || c.recallKeys,
       guide: lessonGuideMap[c.id] || c.guide,
+      clozeGame: clozeGameMap[c.id] || c.clozeGame,
     })),
   }))
   .sort((a, b) => a.order - b.order);

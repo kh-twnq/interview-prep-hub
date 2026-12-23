@@ -26,6 +26,7 @@ import {
 import { ALL_TRACKS, LEVEL_META } from '../data';
 import type { useProgressStore } from '../data/store';
 import { ALL_DIAGRAMS, VisualDiagram } from '../components/VisualDiagrams';
+import { ClozeDragGame } from '../components/ClozeDragGame';
 import {
   evaluateKeyRecall,
   getConceptRecallKeys,
@@ -84,6 +85,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
 
   const [lessonIdx, setLessonIdx] = useState<number>(trackProgress?.currentLessonIdx || 0);
   const [phase, setPhase] = useState<LessonPhase>('study');
+  const [recallMode, setRecallMode] = useState<'cloze' | 'write'>('cloze');
   const [codeTab, setCodeTab] = useState<CodeTab>('both');
   const [showKeysPreview, setShowKeysPreview] = useState<boolean>(false);
   const [draftAnswer, setDraftAnswer] = useState<string>('');
@@ -232,7 +234,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
             Học Từng Bài Trọng Tâm
           </h1>
           <p className="page-subtitle" style={{ fontSize: 13 }}>
-            Đọc gọn trong 30 giây → Che bài &amp; viết lại Key để mở bài tiếp theo
+            Đọc gọn trong 30 giây → Chơi mini-game kéo từ điền chỗ trống để mở bài tiếp theo
           </p>
         </div>
 
@@ -774,6 +776,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
                         className={`btn btn-sm ${passedThisLesson ? '' : 'btn-primary'}`}
                         onClick={() => {
                           setPhase('recall');
+                          setRecallMode(currentLesson.clozeGame ? 'cloze' : 'write');
                           if (!passedThisLesson) setDraftAnswer('');
                           setEvaluation(null);
                           setJustUnlockedNext(false);
@@ -782,10 +785,10 @@ export const LearnView: React.FC<LearnViewProps> = ({
                       >
                         <KeyRound size={14} />
                         {passedThisLesson
-                          ? 'Viết lại Key'
+                          ? 'Chơi lại điền chỗ trống'
                           : hasNextLesson
-                          ? `Viết Key mở Bài ${lessonIdx + 2} (${requiredKeyCount}/${currentKeys.length})`
-                          : 'Viết Key mở Test Chặng'}
+                          ? `Điền chỗ trống mở Bài ${lessonIdx + 2}`
+                          : 'Điền chỗ trống mở Test Chặng'}
                       </button>
                     </div>
                   </div>
@@ -793,7 +796,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
               </article>
             )}
 
-            {/* PHASE 2: ACTIVE RECALL KEY TEST GATE */}
+            {/* PHASE 2: MINI-GAME DRAG-AND-DROP FILL-IN-THE-BLANK (WITH OPTIONAL FREE-WRITE) */}
             {phase === 'recall' && (
               <div className="doc-article" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <div
@@ -807,24 +810,73 @@ export const LearnView: React.FC<LearnViewProps> = ({
                 >
                   <div>
                     <div className="doc-breadcrumb">
-                      <span>Bước 2 / 2 · Kiểm tra Active Recall</span>
+                      <span>Bước 2 / 2 · Mini-game mở khóa</span>
                       <ChevronRight size={13} />
                       <span>
                         Bài {lessonIdx + 1} / {currentTrack.concepts.length}
                       </span>
                     </div>
-                    <h2 style={{ margin: 0, fontSize: 23, fontWeight: 800 }}>
-                      Tự diễn đạt lại: {currentLesson.title}
+                    <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>
+                      {recallMode === 'cloze' && currentLesson.clozeGame
+                        ? `Kéo từ điền chỗ trống: ${currentLesson.title}`
+                        : `Tự diễn đạt lại: ${currentLesson.title}`}
                     </h2>
-                    <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--text-muted)' }}>
-                      Nội dung bài viết đã được che đi. Hãy viết lại bằng chính lời của bạn (tiếng Việt có/không dấu hoặc trộn thuật ngữ tiếng Anh đều được chấm).
-                    </p>
                   </div>
-                  <button className="btn btn-sm" onClick={() => setPhase('study')}>
-                    <ArrowLeft size={14} /> Quay lại đọc bài
-                  </button>
+                  <div className="chip-row">
+                    {currentLesson.clozeGame && (
+                      <div
+                        style={{
+                          display: 'flex',
+                          gap: 3,
+                          padding: 3,
+                          borderRadius: 8,
+                          border: '1px solid var(--border)',
+                          background: 'var(--surface-2)',
+                        }}
+                      >
+                        <button
+                          className={`btn btn-sm ${recallMode === 'cloze' ? 'btn-primary' : ''}`}
+                          style={{ border: 'none', padding: '4px 9px' }}
+                          onClick={() => setRecallMode('cloze')}
+                        >
+                          Kéo thả từ
+                        </button>
+                        <button
+                          className={`btn btn-sm ${recallMode === 'write' ? 'btn-primary' : ''}`}
+                          style={{ border: 'none', padding: '4px 9px' }}
+                          onClick={() => setRecallMode('write')}
+                        >
+                          Tự gõ
+                        </button>
+                      </div>
+                    )}
+                    <button className="btn btn-sm" onClick={() => setPhase('study')}>
+                      <ArrowLeft size={14} /> Xem lại bài
+                    </button>
+                  </div>
                 </div>
 
+                {recallMode === 'cloze' && currentLesson.clozeGame ? (
+                  <ClozeDragGame
+                    lessonId={currentLesson.id}
+                    lessonTitle={currentLesson.title}
+                    game={currentLesson.clozeGame}
+                    hasNextLesson={hasNextLesson}
+                    nextLessonTitle={nextLesson?.title}
+                    alreadyPassed={passedThisLesson}
+                    onPass={(completedSentence, totalBlanks) => {
+                      store.recordLessonPass(
+                        currentLesson.id,
+                        completedSentence,
+                        totalBlanks,
+                        totalBlanks,
+                      );
+                    }}
+                    onGoNext={handleGoNextLesson}
+                    onStartTrackQuiz={() => onStartTrackQuiz(currentTrack.id)}
+                  />
+                ) : (
+                  <>
                 <div
                   style={{
                     display: 'flex',
@@ -972,6 +1024,8 @@ export const LearnView: React.FC<LearnViewProps> = ({
                       ))}
                     </div>
                   </div>
+                )}
+                  </>
                 )}
               </div>
             )}

@@ -18,6 +18,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { COMPANY_PACKS, LEVEL_META, TIER_META, TRACK_MAP } from '../data';
+import { SpringCodeBlock } from '../components/SpringCodeBlock';
 import type { CompanyInterviewPack } from '../data/types';
 import type { useProgressStore } from '../data/store';
 import { getTrackProgress } from '../utils/keyGrader';
@@ -335,9 +336,7 @@ export const CompanyInterviewView: React.FC<CompanyInterviewViewProps> = ({
                   </h3>
 
                   {currentMcq.code && (
-                    <pre className="code-block" style={{ marginTop: 0 }}>
-                      <code>{currentMcq.code}</code>
-                    </pre>
+                    <SpringCodeBlock code={currentMcq.code} lang="java" label="Đoạn mã đề bài" compact />
                   )}
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>

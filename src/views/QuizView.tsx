@@ -16,6 +16,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { ALL_QUIZZES, ALL_TRACKS, LEVEL_META, TRACK_MAP } from '../data';
+import { SpringCodeBlock } from '../components/SpringCodeBlock';
 import type { Level, QuizQuestion } from '../data/types';
 import type { useProgressStore } from '../data/store';
 import { getTrackProgress, isTrackUnlocked } from '../utils/keyGrader';
@@ -354,9 +355,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
                 </div>
                 <div style={{ fontWeight: 700, fontSize: 15 }}>{q.question}</div>
                 {q.code && (
-                  <pre className="code-block">
-                    <code>{q.code}</code>
-                  </pre>
+                  <SpringCodeBlock code={q.code} lang="java" label="Đoạn mã đề bài" />
                 )}
                 <div style={{ marginTop: 10, fontSize: 13.5, display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <div style={{ color: 'var(--emerald)', fontWeight: 700 }}>
@@ -429,9 +428,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
           <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, lineHeight: 1.4 }}>{q.question}</h2>
 
           {q.code && (
-            <pre className="code-block" style={{ marginTop: 0 }}>
-              <code>{q.code}</code>
-            </pre>
+            <SpringCodeBlock code={q.code} lang="java" label="Đoạn mã đề bài" compact />
           )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

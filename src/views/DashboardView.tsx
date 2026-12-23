@@ -105,7 +105,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-      <section className="card" style={{ padding: 24, background: 'var(--surface-2)' }}>
+      <section
+        className="card"
+        style={{
+          padding: 24,
+          background: 'var(--w3-mint)',
+          borderColor: 'var(--w3-mint-border)',
+          borderLeft: '4px solid var(--w3-green)',
+        }}
+      >
         <div className="hero-grid">
           <div style={{ minWidth: 0 }}>
             <div className="chip-row" style={{ marginBottom: 10 }}>

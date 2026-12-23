@@ -27,6 +27,7 @@ import { ALL_TRACKS, LEVEL_META } from '../data';
 import type { useProgressStore } from '../data/store';
 import { ALL_DIAGRAMS, VisualDiagram } from '../components/VisualDiagrams';
 import { ClozeDragGame } from '../components/ClozeDragGame';
+import { SpringCodeBlock } from '../components/SpringCodeBlock';
 import {
   evaluateKeyRecall,
   getConceptRecallKeys,
@@ -545,22 +546,12 @@ export const LearnView: React.FC<LearnViewProps> = ({
 
                 {guide ? (
                   <>
-                    {/* 2-Line Instant Summary: What + Why */}
-                    <div
-                      style={{
-                        padding: '13px 16px',
-                        borderRadius: 9,
-                        background: 'var(--surface-2)',
-                        border: '1px solid var(--border)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 6,
-                      }}
-                    >
-                      <div style={{ fontSize: 14.5, lineHeight: 1.6 }}>
+                    {/* W3Schools Soft-Mint Summary Box: What + Why */}
+                    <div className="w3-summary-box">
+                      <div style={{ fontSize: 15, lineHeight: 1.6 }}>
                         <strong>Là gì:</strong> {guide.whatIsIt}
                       </div>
-                      <div style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--text-muted)' }}>
+                      <div style={{ fontSize: 14.5, lineHeight: 1.6, color: 'var(--text-muted)' }}>
                         <strong style={{ color: 'var(--text)' }}>Tại sao cần:</strong> {guide.problem}
                       </div>
                     </div>
@@ -630,27 +621,23 @@ export const LearnView: React.FC<LearnViewProps> = ({
 
                       <div className={guide.codeExample.beforeCode && codeTab === 'both' ? 'code-grid-2' : ''}>
                         {guide.codeExample.beforeCode && (codeTab === 'both' || codeTab === 'before') && (
-                          <div className="code-panel">
-                            <div className="code-panel-header bad">
-                              <span>{guide.codeExample.beforeLabel || 'Sai / Cũ'}</span>
-                              <span style={{ opacity: 0.7 }}>{guide.codeExample.lang}</span>
-                            </div>
-                            <pre>
-                              <code>{guide.codeExample.beforeCode}</code>
-                            </pre>
-                          </div>
+                          <SpringCodeBlock
+                            code={guide.codeExample.beforeCode}
+                            lang={guide.codeExample.lang}
+                            label={guide.codeExample.beforeLabel || 'Sai / Cũ'}
+                            variant="bad"
+                            compact
+                          />
                         )}
 
                         {(codeTab === 'both' || codeTab === 'after' || !guide.codeExample.beforeCode) && (
-                          <div className="code-panel">
-                            <div className="code-panel-header good">
-                              <span>{guide.codeExample.afterLabel || 'Chuẩn'}</span>
-                              <span style={{ opacity: 0.7 }}>{guide.codeExample.lang}</span>
-                            </div>
-                            <pre>
-                              <code>{guide.codeExample.afterCode}</code>
-                            </pre>
-                          </div>
+                          <SpringCodeBlock
+                            code={guide.codeExample.afterCode}
+                            lang={guide.codeExample.lang}
+                            label={guide.codeExample.afterLabel || 'Chuẩn'}
+                            variant="good"
+                            compact
+                          />
                         )}
                       </div>
                     </section>

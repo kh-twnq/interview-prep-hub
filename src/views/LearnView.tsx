@@ -218,22 +218,21 @@ export const LearnView: React.FC<LearnViewProps> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* Top Row: Track Switcher + Mode Toggle */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div
         style={{
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'space-between',
           alignItems: 'center',
-          gap: 12,
+          gap: 10,
         }}
       >
         <div>
-          <h1 className="page-title" style={{ fontSize: 22 }}>
+          <h1 className="page-title" style={{ fontSize: 20 }}>
             Học Từng Bài Trọng Tâm
           </h1>
-          <p className="page-subtitle" style={{ fontSize: 13 }}>
+          <p className="page-subtitle" style={{ fontSize: 12.5, marginTop: 2 }}>
             Đọc gọn trong 30 giây → Chơi mini-game kéo từ điền chỗ trống để mở bài tiếp theo
           </p>
         </div>
@@ -242,38 +241,42 @@ export const LearnView: React.FC<LearnViewProps> = ({
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 5,
-            padding: 4,
-            borderRadius: 11,
+            gap: 4,
+            padding: 3,
+            borderRadius: 9,
             background: 'var(--surface)',
             border: '1px solid var(--border)',
           }}
         >
           <button
+            type="button"
             className={`btn btn-sm ${state.sequentialMode === 'strict' ? 'btn-primary' : ''}`}
             style={{ border: 'none' }}
+            aria-pressed={state.sequentialMode === 'strict'}
             onClick={() => {
               store.setSequentialMode('strict');
               setLockedNotice(null);
             }}
           >
-            <Lock size={13} /> Tuần tự Chặng 1 → 9
+            <Lock size={13} aria-hidden="true" /> Tuần tự 1 → 9
           </button>
           <button
-            className={`btn btn-sm ${state.sequentialMode === 'track-free' ? 'btn-emerald' : ''}`}
+            type="button"
+            className={`btn btn-sm ${state.sequentialMode === 'track-free' ? 'btn-primary' : ''}`}
             style={{ border: 'none' }}
+            aria-pressed={state.sequentialMode === 'track-free'}
             onClick={() => {
               store.setSequentialMode('track-free');
               setLockedNotice(null);
             }}
           >
-            <Unlock size={13} /> Mở sẵn mọi Chặng
+            <Unlock size={13} aria-hidden="true" /> Mở mọi Chặng
           </button>
         </div>
       </div>
 
-      {/* 9-Track Selector */}
-      <div className="chip-row">
+      {/* Single-Row Compact 9-Track Selector so Cloze Board + Word Bank stay above the fold */}
+      <div className="track-strip" role="region" aria-label="Chọn chặng học">
         {ALL_TRACKS.map((t) => {
           const unlocked = isTrackUnlocked(ALL_TRACKS, t.id, state);
           const prog = getTrackProgress(t, state);
@@ -281,19 +284,21 @@ export const LearnView: React.FC<LearnViewProps> = ({
           return (
             <button
               key={t.id}
-              className={`chip ${active ? 'active' : ''}`}
-              style={!unlocked ? { opacity: 0.48, borderStyle: 'dashed' } : undefined}
+              type="button"
+              className={`chip ${active ? 'active' : ''} ${!unlocked ? 'chip-locked' : ''}`}
+              aria-current={active ? 'true' : undefined}
+              aria-label={`Chặng ${t.order}: ${t.shortTitle} (${prog.passedCount}/${prog.total})${!unlocked ? ' — Đang khóa' : ''}`}
               onClick={() => handleSelectTrack(t.id)}
             >
               {!unlocked ? (
-                <Lock size={11} style={{ verticalAlign: '-1px', marginRight: 4 }} />
+                <Lock size={11} style={{ verticalAlign: '-1px', marginRight: 4 }} aria-hidden="true" />
               ) : prog.quizPassed ? (
-                <Trophy size={11} style={{ verticalAlign: '-1px', marginRight: 4 }} />
+                <Trophy size={11} style={{ verticalAlign: '-1px', marginRight: 4 }} aria-hidden="true" />
               ) : prog.allLessonsPassed ? (
-                <CheckCircle2 size={11} style={{ verticalAlign: '-1px', marginRight: 4 }} />
+                <CheckCircle2 size={11} style={{ verticalAlign: '-1px', marginRight: 4 }} aria-hidden="true" />
               ) : null}
               {t.order}. {t.shortTitle}{' '}
-              <span style={{ opacity: active ? 0.9 : 0.7, fontSize: 11 }}>
+              <span className="tabular" style={{ opacity: active ? 0.9 : 0.78, fontSize: 11 }}>
                 ({prog.passedCount}/{prog.total})
               </span>
             </button>
@@ -303,6 +308,8 @@ export const LearnView: React.FC<LearnViewProps> = ({
 
       {lockedNotice && (
         <div
+          role="status"
+          aria-live="polite"
           className="trap-box"
           style={{
             marginTop: 0,
@@ -312,11 +319,11 @@ export const LearnView: React.FC<LearnViewProps> = ({
             gap: 12,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 600 }}>
-            <Lock size={16} color="var(--rose)" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 500 }}>
+            <Lock size={16} color="var(--rose)" aria-hidden="true" />
             <span>{lockedNotice}</span>
           </div>
-          <button className="btn btn-sm" onClick={() => setLockedNotice(null)}>
+          <button type="button" className="btn btn-sm" onClick={() => setLockedNotice(null)}>
             Đóng
           </button>
         </div>
@@ -423,9 +430,12 @@ export const LearnView: React.FC<LearnViewProps> = ({
                     return (
                       <button
                         key={concept.id}
+                        type="button"
                         className={`lesson-node ${isActive ? 'active' : ''} ${
                           passed ? 'passed' : ''
                         } ${!unlocked ? 'locked' : ''}`}
+                        aria-current={isActive ? 'step' : undefined}
+                        aria-label={`Bài ${idx + 1}: ${concept.title}${passed ? ' — Đã hoàn thành' : !unlocked ? ' — Đang khóa' : ''}`}
                         onClick={() => handleSelectLesson(idx)}
                       >
                         <span className="lesson-node-num">
@@ -798,27 +808,27 @@ export const LearnView: React.FC<LearnViewProps> = ({
 
             {/* PHASE 2: MINI-GAME DRAG-AND-DROP FILL-IN-THE-BLANK (WITH OPTIONAL FREE-WRITE) */}
             {phase === 'recall' && (
-              <div className="doc-article" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div className="doc-article" style={{ padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
-                    alignItems: 'flex-start',
+                    alignItems: 'center',
                     flexWrap: 'wrap',
-                    gap: 12,
+                    gap: 10,
                   }}
                 >
-                  <div>
-                    <div className="doc-breadcrumb">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="doc-breadcrumb" style={{ marginBottom: 4 }}>
                       <span>Bước 2 / 2 · Mini-game mở khóa</span>
                       <ChevronRight size={13} />
                       <span>
                         Bài {lessonIdx + 1} / {currentTrack.concepts.length}
                       </span>
                     </div>
-                    <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>
+                    <h2 style={{ margin: 0, fontSize: 19, fontWeight: 700 }}>
                       {recallMode === 'cloze' && currentLesson.clozeGame
-                        ? `Kéo từ điền chỗ trống: ${currentLesson.title}`
+                        ? `Điền chỗ trống: ${currentLesson.title}`
                         : `Tự diễn đạt lại: ${currentLesson.title}`}
                     </h2>
                   </div>
@@ -920,7 +930,12 @@ export const LearnView: React.FC<LearnViewProps> = ({
                 )}
 
                 <div>
+                  <label htmlFor="recall-free-answer" style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 6 }}>
+                    Tự diễn đạt bằng lời của bạn:
+                  </label>
                   <textarea
+                    id="recall-free-answer"
+                    name="recall-free-answer"
                     className="recall-textarea"
                     value={draftAnswer}
                     onChange={(e) => setDraftAnswer(e.target.value)}
@@ -949,7 +964,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
                 </div>
 
                 {evaluation && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div role="status" aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     <div className={evaluation.passed ? 'tip-box' : 'trap-box'} style={{ marginTop: 0 }}>
                       <div
                         style={{

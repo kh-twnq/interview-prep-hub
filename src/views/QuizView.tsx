@@ -264,9 +264,13 @@ export const QuizView: React.FC<QuizViewProps> = ({
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 920, margin: '0 auto' }}>
         <div className="card" style={{ textAlign: 'center', padding: 30 }}>
-          {passed ? <Trophy size={46} color="#059669" /> : <Award size={44} color="#e11d48" />}
-          <h1 style={{ margin: '10px 0 4px', fontSize: 26, fontWeight: 800 }}>{session.label}</h1>
-          <div style={{ fontSize: 44, fontWeight: 800, color: passed ? 'var(--emerald)' : 'var(--rose)' }}>
+          {passed ? (
+            <Trophy size={44} color="var(--emerald)" aria-hidden="true" />
+          ) : (
+            <Award size={44} color="var(--rose)" aria-hidden="true" />
+          )}
+          <h1 style={{ margin: '10px 0 4px', fontSize: 25, fontWeight: 700 }}>{session.label}</h1>
+          <div className="tabular" style={{ fontSize: 42, fontWeight: 700, color: passed ? 'var(--emerald)' : 'var(--rose)' }}>
             {score} / {total} ({pct}%)
           </div>
           <p style={{ color: 'var(--text-muted)', marginTop: 6 }}>
@@ -400,10 +404,18 @@ export const QuizView: React.FC<QuizViewProps> = ({
           </div>
         </div>
 
-        <div className="progress-track" style={{ marginTop: 0 }}>
+        <div
+          className="progress-track"
+          style={{ marginTop: 0 }}
+          role="progressbar"
+          aria-label="Tiến độ bài thi"
+          aria-valuenow={Math.round(((session.currentIdx + 1) / session.questions.length) * 100)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
           <div
             className="progress-fill"
-            style={{ width: `${Math.round(((session.currentIdx + 1) / session.questions.length) * 100)}%` }}
+            style={{ transform: `scaleX(${(session.currentIdx + 1) / session.questions.length})` }}
           />
         </div>
 
@@ -443,21 +455,21 @@ export const QuizView: React.FC<QuizViewProps> = ({
                 >
                   <span className="opt-letter">{String.fromCharCode(65 + idx)}</span>
                   <span style={{ flex: 1 }}>{opt}</span>
-                  {session.checked && isCorrectOpt && <CheckCircle2 size={18} color="#059669" />}
-                  {session.checked && isSelected && !isCorrectOpt && <XCircle size={18} color="#e11d48" />}
+                  {session.checked && isCorrectOpt && <CheckCircle2 size={18} color="var(--emerald)" aria-hidden="true" />}
+                  {session.checked && isSelected && !isCorrectOpt && <XCircle size={18} color="var(--rose)" aria-hidden="true" />}
                 </button>
               );
             })}
           </div>
 
           {session.checked && (
-            <div className={answerRecord?.isCorrect ? 'tip-box' : 'trap-box'}>
+            <div role="status" aria-live="polite" className={answerRecord?.isCorrect ? 'tip-box' : 'trap-box'}>
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 7,
-                  fontWeight: 800,
+                  fontWeight: 700,
                   fontSize: 14,
                   color: answerRecord?.isCorrect ? 'var(--emerald)' : 'var(--rose)',
                   marginBottom: 6,
@@ -465,11 +477,11 @@ export const QuizView: React.FC<QuizViewProps> = ({
               >
                 {answerRecord?.isCorrect ? (
                   <>
-                    <CheckCircle2 size={16} /> Chính xác!
+                    <CheckCircle2 size={16} aria-hidden="true" /> Chính xác!
                   </>
                 ) : (
                   <>
-                    <XCircle size={16} /> Chưa chính xác — Đáp án đúng:{' '}
+                    <XCircle size={16} aria-hidden="true" /> Chưa chính xác — Đáp án đúng:{' '}
                     {q.correctIndices.map((i) => String.fromCharCode(65 + i)).join(', ')}
                   </>
                 )}
@@ -487,7 +499,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
                     gap: 6,
                   }}
                 >
-                  <AlertTriangle size={15} color="#e11d48" style={{ flexShrink: 0, marginTop: 2 }} />
+                  <AlertTriangle size={15} color="var(--rose)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
                   <span>
                     <strong>Lưu ý bẫy phỏng vấn:</strong> {q.trapNote}
                   </span>
@@ -524,7 +536,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
         <div>
           <h1 className="page-title">Kho Đề Test Kiến Thức (Mở Khóa Sau Khi Học Xong)</h1>
           <p className="page-subtitle">
-            Hoàn thành và Pass bài viết lại Key của tất cả các bài trong mỗi Chặng để mở khóa Đề Test Chặng. Pass ≥ 70% để mở khóa Chặng tiếp theo!
+            Hoàn thành toàn bộ bài học &amp; mini-game trong mỗi Chặng để mở khóa Đề Test Chặng. Pass ≥ 70% để mở khóa Chặng tiếp theo!
           </p>
         </div>
 
@@ -576,7 +588,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
           <p style={{ margin: '5px 0 0', fontSize: 13.8, color: 'var(--text-muted)' }}>
             {unlockedQuizTracks.length > 0
               ? `Tổng hợp câu hỏi từ ${unlockedQuizTracks.length} chặng bạn đã học xong (${unlockedQuizTracks.map((t) => t.shortTitle).join(', ')}). Học xong hết 9 chặng sẽ mở đề Full 30 câu toàn diện.`
-              : 'Học tuần tự và pass viết lại Key các bài trong Chặng đầu tiên để mở khóa bài Test Chặng và Đề Tổng Hợp.'}
+              : 'Hoàn thành các bài học & mini-game trong Chặng đầu tiên để mở khóa bài Test Chặng và Đề Tổng Hợp.'}
           </p>
         </div>
 
@@ -658,10 +670,17 @@ export const QuizView: React.FC<QuizViewProps> = ({
                       {prog.passedCount}/{prog.total} bài ({prog.pct}%)
                     </span>
                   </div>
-                  <div className="progress-track">
+                  <div
+                    className="progress-track"
+                    role="progressbar"
+                    aria-label={`Tiến độ mở khóa test ${track.title}`}
+                    aria-valuenow={prog.pct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
                     <div
                       className="progress-fill"
-                      style={{ width: `${prog.pct}%` }}
+                      style={{ transform: `scaleX(${prog.pct / 100})` }}
                     />
                   </div>
                 </div>

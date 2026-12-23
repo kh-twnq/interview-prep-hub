@@ -379,8 +379,8 @@ export const VisualDiagram: React.FC<{ id: string }> = ({ id }) => {
     <div className="diagram-box">
       {meta && (
         <div style={{ marginBottom: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-          <strong style={{ fontSize: 13, color: '#0F172A' }}>{meta.title}</strong>
-          <span style={{ fontSize: 11.5, color: '#64748B' }}>{meta.caption}</span>
+          <strong style={{ fontSize: 13, color: 'var(--text)' }}>{meta.title}</strong>
+          <span style={{ fontSize: 11.5, color: 'var(--text-subtle)' }}>{meta.caption}</span>
         </div>
       )}
       {renderSvg()}

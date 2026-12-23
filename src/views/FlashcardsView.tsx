@@ -287,10 +287,18 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({ store, initialTr
             <span className="pill">Chưa lật: {stats.unseen}</span>
           </div>
         </div>
-        <div className="progress-track" style={{ marginTop: 0 }}>
+        <div
+          className="progress-track"
+          style={{ marginTop: 0 }}
+          role="progressbar"
+          aria-label="Tiến độ bộ flashcard"
+          aria-valuenow={deck.length > 0 ? Math.round(((safeIndex + 1) / deck.length) * 100) : 0}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
           <div
             className="progress-fill"
-            style={{ width: `${deck.length > 0 ? Math.round(((safeIndex + 1) / deck.length) * 100) : 0}%` }}
+            style={{ transform: `scaleX(${deck.length > 0 ? (safeIndex + 1) / deck.length : 0})` }}
           />
         </div>
       </div>
@@ -298,12 +306,12 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({ store, initialTr
       {/* 3D Flashcard */}
       {!currentCard ? (
         <div className="card" style={{ maxWidth: 780, width: '100%', margin: '0 auto', textAlign: 'center', padding: 44 }}>
-          <CheckCircle2 size={42} color="#059669" style={{ marginBottom: 10 }} />
+          <CheckCircle2 size={42} color="var(--emerald)" style={{ marginBottom: 10 }} aria-hidden="true" />
           <h3 style={{ margin: 0, fontSize: 20 }}>Bạn đã hoàn thành toàn bộ bộ thẻ trong bộ lọc này!</h3>
           <p style={{ color: 'var(--text-muted)', marginTop: 6 }}>
             Tắt chế độ chỉ ôn thẻ chưa thuộc hoặc chọn chủ đề khác để tiếp tục luyện phản xạ.
           </p>
-          <button className="btn btn-primary" onClick={() => setOnlyUnlearned(false)}>
+          <button type="button" className="btn btn-primary" onClick={() => setOnlyUnlearned(false)}>
             Xem lại toàn bộ thẻ
           </button>
         </div>
@@ -311,8 +319,18 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({ store, initialTr
         <>
           <div className="flashcard-scene">
             <div
+              role="button"
+              tabIndex={0}
+              aria-pressed={flipped}
+              aria-label={`Thẻ flashcard: ${currentCard.question}. Nhấn Enter hoặc Space để lật đáp án.`}
               className={`flashcard-inner ${flipped ? 'flipped' : ''}`}
               onClick={() => setFlipped((f) => !f)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setFlipped((f) => !f);
+                }
+              }}
             >
               {/* Front Face */}
               <div className="flashcard-face">

@@ -255,7 +255,7 @@ export const ClozeDragGame: React.FC<ClozeDragGameProps> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       {/* Header status strip */}
       <div
         style={{
@@ -263,20 +263,20 @@ export const ClozeDragGame: React.FC<ClozeDragGameProps> = ({
           flexWrap: 'wrap',
           justifyContent: 'space-between',
           alignItems: 'center',
-          gap: 10,
-          padding: '10px 14px',
+          gap: 8,
+          padding: '8px 12px',
           borderRadius: 9,
           background: 'var(--surface-2)',
           border: '1px solid var(--border)',
-          fontSize: 13,
+          fontSize: 12.8,
         }}
       >
         <span style={{ color: 'var(--text-muted)' }}>
-          Kéo từ khóa bên dưới thả vào đúng{' '}
-          <strong style={{ color: 'var(--text)' }}>{blankCount} chỗ trống</strong> (hoặc bấm trực tiếp vào từ để điền nhanh).
+          Kéo hoặc bấm từ vào{' '}
+          <strong style={{ color: 'var(--text)' }}>{blankCount} chỗ trống</strong>
         </span>
         <div className="chip-row">
-          <span className="pill">
+          <span className="pill tabular">
             Đã điền {filledCount}/{blankCount}
           </span>
           <button className="btn btn-sm" onClick={() => handleReset(true)} title="Trộn lại thứ tự từ">
@@ -290,7 +290,7 @@ export const ClozeDragGame: React.FC<ClozeDragGameProps> = ({
 
       {/* Interactive Sentence Board with Drop Slots */}
       <div className="cloze-board">
-        <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-subtle)', marginBottom: 12 }}>
+        <div style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-subtle)', marginBottom: 8 }}>
           Hoàn thiện câu chốt cho: {lessonTitle}
         </div>
         <div className="cloze-sentence">
@@ -306,11 +306,17 @@ export const ClozeDragGame: React.FC<ClozeDragGameProps> = ({
             const isFocused = !placedToken && activeSlot === sIdx;
 
             return (
-              <span
+              <button
                 key={pIdx}
+                type="button"
                 className={`cloze-slot ${placedToken ? 'filled' : ''} ${isFocused ? 'focused' : ''} ${
                   isOver ? 'drag-over' : ''
                 } ${status === 'correct' ? 'correct' : status === 'wrong' ? 'wrong' : ''}`}
+                aria-label={
+                  placedToken
+                    ? `Ô trống ${sIdx + 1} đang chứa ${placedToken.text}, nhấn để gỡ`
+                    : `Ô trống ${sIdx + 1} đang trống, nhấn để chọn vị trí điền`
+                }
                 onClick={() => {
                   if (placedToken) {
                     removeSlot(sIdx);
@@ -345,17 +351,17 @@ export const ClozeDragGame: React.FC<ClozeDragGameProps> = ({
                   >
                     <span>{placedToken.text}</span>
                     {status === 'correct' ? (
-                      <CheckCircle2 size={14} color="var(--emerald)" />
+                      <CheckCircle2 size={14} color="var(--emerald)" aria-hidden="true" />
                     ) : status === 'wrong' ? (
-                      <XCircle size={14} color="var(--rose)" />
+                      <XCircle size={14} color="var(--rose)" aria-hidden="true" />
                     ) : (
-                      <X size={13} style={{ opacity: 0.55 }} />
+                      <X size={13} style={{ opacity: 0.55 }} aria-hidden="true" />
                     )}
                   </span>
                 ) : (
                   <span className="cloze-placeholder">chỗ trống {sIdx + 1}</span>
                 )}
-              </span>
+              </button>
             );
           })}
         </div>
@@ -401,7 +407,9 @@ export const ClozeDragGame: React.FC<ClozeDragGameProps> = ({
       {/* Action Bar */}
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
         <div style={{ fontSize: 12.5, color: 'var(--text-subtle)' }}>
-          {alreadyPassed && !justPassed
+          {isAllCorrect
+            ? `Hoàn thành ${blankCount}/${blankCount} — đã mở khóa ${hasNextLesson ? 'bài tiếp theo' : 'Test Chặng'}!`
+            : alreadyPassed && !justPassed
             ? 'Bạn đã mở khóa bài này rồi — có thể chơi lại bất cứ lúc nào.'
             : allFilled
             ? 'Đã điền đủ các ô trống — bấm kiểm tra ngay!'
@@ -426,7 +434,12 @@ export const ClozeDragGame: React.FC<ClozeDragGameProps> = ({
 
       {/* Result Feedback Banner */}
       {checked && (
-        <div className={isAllCorrect ? 'tip-box' : 'trap-box'} style={{ marginTop: 0 }}>
+        <div
+          role="status"
+          aria-live="polite"
+          className={isAllCorrect ? 'tip-box' : 'trap-box'}
+          style={{ marginTop: 0 }}
+        >
           <div
             style={{
               display: 'flex',

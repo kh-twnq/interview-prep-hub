@@ -159,6 +159,8 @@ export const CvVaultView: React.FC<CvVaultViewProps> = ({ store }) => {
                         }}
                       >
                         <button
+                          type="button"
+                          aria-expanded={isOpen}
                           onClick={() => setOpenQa((prev) => ({ ...prev, [key]: !prev[key] }))}
                           style={{
                             width: '100%',
@@ -171,7 +173,7 @@ export const CvVaultView: React.FC<CvVaultViewProps> = ({ store }) => {
                             alignItems: 'center',
                             gap: 10,
                             textAlign: 'left',
-                            fontWeight: 700,
+                            fontWeight: 600,
                             fontSize: 13.8,
                           }}
                         >

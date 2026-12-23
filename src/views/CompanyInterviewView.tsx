@@ -296,9 +296,9 @@ export const CompanyInterviewView: React.FC<CompanyInterviewViewProps> = ({
           <div style={{ maxWidth: 860 }}>
             {mcqFinished ? (
               <div className="card" style={{ textAlign: 'center', padding: 30 }}>
-                <CheckCircle2 size={42} color="#059669" />
+                <CheckCircle2 size={42} color="var(--emerald)" aria-hidden="true" />
                 <h2 style={{ margin: '10px 0 4px' }}>Hoàn thành Vòng 1 — {selectedCompany.name}</h2>
-                <div style={{ fontSize: 38, fontWeight: 800, color: 'var(--primary)' }}>
+                <div className="tabular" style={{ fontSize: 38, fontWeight: 700, color: 'var(--primary)' }}>
                   {Object.values(mcqResults).filter(Boolean).length} / {selectedCompany.mcqs.length}
                 </div>
                 <p style={{ color: 'var(--text-muted)' }}>
@@ -360,15 +360,15 @@ export const CompanyInterviewView: React.FC<CompanyInterviewViewProps> = ({
                         >
                           <span className="opt-letter">{String.fromCharCode(65 + idx)}</span>
                           <span style={{ flex: 1 }}>{opt}</span>
-                          {mcqChecked && isOk && <CheckCircle2 size={18} color="#059669" />}
-                          {mcqChecked && isSel && !isOk && <XCircle size={18} color="#e11d48" />}
+                          {mcqChecked && isOk && <CheckCircle2 size={18} color="var(--emerald)" aria-hidden="true" />}
+                          {mcqChecked && isSel && !isOk && <XCircle size={18} color="var(--rose)" aria-hidden="true" />}
                         </button>
                       );
                     })}
                   </div>
 
                   {mcqChecked && (
-                    <div className={mcqResults[currentMcq.id] ? 'tip-box' : 'trap-box'}>
+                    <div role="status" aria-live="polite" className={mcqResults[currentMcq.id] ? 'tip-box' : 'trap-box'}>
                       <div style={{ fontWeight: 800, marginBottom: 4 }}>
                         {mcqResults[currentMcq.id] ? 'Chính xác!' : 'Chưa đúng — xem phân tích:'}
                       </div>
@@ -459,10 +459,15 @@ export const CompanyInterviewView: React.FC<CompanyInterviewViewProps> = ({
                   </div>
 
                   <div>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-subtle)', marginBottom: 5 }}>
+                    <label
+                      htmlFor={`open-draft-${oq.id}`}
+                      style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-subtle)', marginBottom: 5 }}
+                    >
                       Nháp dàn ý trả lời của bạn trước khi đối chiếu:
                     </label>
                     <textarea
+                      id={`open-draft-${oq.id}`}
+                      name={`open-draft-${oq.id}`}
                       rows={3}
                       value={draftAnswers[oq.id] || ''}
                       onChange={(e) =>
@@ -575,9 +580,14 @@ export const CompanyInterviewView: React.FC<CompanyInterviewViewProps> = ({
         <div style={{ position: 'relative', flex: '0 1 300px', width: '100%' }}>
           <Search
             size={16}
+            aria-hidden="true"
             style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-subtle)' }}
           />
           <input
+            id="company-search"
+            name="company-search"
+            type="search"
+            aria-label="Tìm công ty, vị trí hoặc công nghệ"
             className="search-input"
             placeholder="Tìm công ty, vị trí hoặc stack..."
             value={search}
@@ -594,29 +604,25 @@ export const CompanyInterviewView: React.FC<CompanyInterviewViewProps> = ({
           const totalChecks = comp.openQuestions.reduce((acc, q) => acc + q.checklist.length, 0);
 
           return (
-            <div
+            <button
               key={comp.id}
-              className="card card-hover"
-              style={{
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 12,
-              }}
+              type="button"
+              className="card card-hover card-btn"
+              style={{ gap: 12 }}
               onClick={() => {
                 setSelectedId(comp.id);
                 setActiveTab('brief');
                 resetMcq();
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, width: '100%' }}>
                 <div>
                   <div style={{ fontSize: 17, fontWeight: 700 }}>{comp.name}</div>
                   <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--text-muted)' }}>{comp.role}</div>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 5 }}>
                   <span className={`pill ${tier.pillClass}`}>{tier.shortLabel}</span>
-                  <span className="pill pill-primary">{comp.fitScore}% Fit</span>
+                  <span className="pill pill-primary tabular">{comp.fitScore}% Fit</span>
                 </div>
               </div>
 
@@ -624,7 +630,7 @@ export const CompanyInterviewView: React.FC<CompanyInterviewViewProps> = ({
 
               <div className="chip-row">
                 <span className="pill">
-                  <Globe size={12} /> {comp.interviewLanguage}
+                  <Globe size={12} aria-hidden="true" /> {comp.interviewLanguage}
                 </span>
                 <span className="pill">DSA: {comp.dsaWeight}</span>
               </div>
@@ -638,6 +644,7 @@ export const CompanyInterviewView: React.FC<CompanyInterviewViewProps> = ({
               </div>
 
               <div
+                className="tabular"
                 style={{
                   marginTop: 'auto',
                   paddingTop: 12,
@@ -646,6 +653,7 @@ export const CompanyInterviewView: React.FC<CompanyInterviewViewProps> = ({
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   fontSize: 12.5,
+                  width: '100%',
                 }}
               >
                 <div style={{ color: 'var(--text-subtle)' }}>
@@ -654,11 +662,11 @@ export const CompanyInterviewView: React.FC<CompanyInterviewViewProps> = ({
                     {checkedCount}/{totalChecks}
                   </strong>
                 </div>
-                <span style={{ color: 'var(--primary)', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  Vào luyện <ArrowRight size={14} />
+                <span style={{ color: 'var(--primary)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  Vào luyện <ArrowRight size={14} aria-hidden="true" />
                 </span>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>

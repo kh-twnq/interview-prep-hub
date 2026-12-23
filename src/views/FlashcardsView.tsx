@@ -187,11 +187,6 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({ store, initialTr
             <button
               key={t.id}
               className={`chip ${trackFilter === t.id ? 'active' : ''}`}
-              style={
-                trackFilter === t.id
-                  ? { background: t.accentColor, borderColor: t.accentColor, color: '#fff' }
-                  : undefined
-              }
               onClick={() => {
                 setTrackFilter(t.id);
                 setIndex(0);
@@ -323,14 +318,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({ store, initialTr
               <div className="flashcard-face">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                   <div className="chip-row">
-                    <span
-                      className="pill"
-                      style={{
-                        color: currentCard.accentColor,
-                        borderColor: `${currentCard.accentColor}44`,
-                        background: `${currentCard.accentColor}15`,
-                      }}
-                    >
+                    <span className="pill pill-primary">
                       {currentCard.trackTitle}
                     </span>
                     <span className="pill">{currentCard.moduleName}</span>
@@ -483,19 +471,18 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({ store, initialTr
             <div className="chip-row">
               <button
                 className="btn"
-                style={{ borderColor: 'var(--rose-border)', background: 'var(--rose-soft)', color: 'var(--rose)' }}
+                style={{ color: 'var(--rose)' }}
                 onClick={() => handleRate('again')}
               >
                 1 · Quên — ôn lại
               </button>
               <button
                 className="btn"
-                style={{ borderColor: 'var(--amber-border)', background: 'var(--amber-soft)', color: 'var(--amber)' }}
                 onClick={() => handleRate('hard')}
               >
                 2 · Tạm nhớ
               </button>
-              <button className="btn btn-emerald" onClick={() => handleRate('good')}>
+              <button className="btn btn-primary" onClick={() => handleRate('good')}>
                 3 · Thuộc làu
               </button>
             </div>

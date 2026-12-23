@@ -409,14 +409,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
 
         <div className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div className="chip-row">
-            {track && (
-              <span
-                className="pill"
-                style={{ color: track.accentColor, borderColor: `${track.accentColor}44`, background: `${track.accentColor}14` }}
-              >
-                {track.shortTitle}
-              </span>
-            )}
+            {track && <span className="pill">{track.shortTitle}</span>}
             <span className={`pill ${LEVEL_META[q.level].pillClass}`}>{LEVEL_META[q.level].label}</span>
             {isMulti && <span className="pill pill-primary">Chọn {q.correctIndices.length} đáp án đúng</span>}
           </div>
@@ -552,11 +545,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
       <div
         className={`card ${unlockedQuizTracks.length === 0 ? 'locked-card' : ''}`}
         style={{
-          background:
-            unlockedQuizTracks.length > 0
-              ? 'linear-gradient(135deg, rgba(79,70,229,0.12) 0%, rgba(124,58,237,0.08) 55%, var(--surface) 100%)'
-              : undefined,
-          borderColor: unlockedQuizTracks.length > 0 ? 'var(--primary-border)' : undefined,
+          background: unlockedQuizTracks.length > 0 ? 'var(--surface-2)' : undefined,
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'space-between',
@@ -625,7 +614,6 @@ export const QuizView: React.FC<QuizViewProps> = ({
               key={track.id}
               className={`card ${quizUnlocked ? 'card-hover' : 'locked-card'}`}
               style={{
-                borderTop: `3px solid ${quizUnlocked ? track.accentColor : 'var(--border-strong)'}`,
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -634,13 +622,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
             >
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <span
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 800,
-                      color: quizUnlocked ? track.accentColor : 'var(--text-subtle)',
-                    }}
-                  >
+                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-subtle)' }}>
                     CHẶNG {track.order}
                   </span>
                   {prog.quizPassed ? (
@@ -679,10 +661,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
                   <div className="progress-track">
                     <div
                       className="progress-fill"
-                      style={{
-                        width: `${prog.pct}%`,
-                        background: quizUnlocked ? '#059669' : track.accentColor,
-                      }}
+                      style={{ width: `${prog.pct}%` }}
                     />
                   </div>
                 </div>
@@ -697,7 +676,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
               {quizUnlocked ? (
                 <button
                   className="btn btn-primary btn-sm"
-                  style={{ width: '100%', background: track.accentColor }}
+                  style={{ width: '100%' }}
                   disabled={qs.length === 0}
                   onClick={() => startTrackQuiz(track.id)}
                 >

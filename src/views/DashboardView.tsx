@@ -112,15 +112,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       {/* Hero Banner */}
-      <section
-        className="card"
-        style={{
-          background:
-            'linear-gradient(135deg, rgba(79,70,229,0.11) 0%, rgba(5,150,105,0.09) 60%, var(--surface) 100%)',
-          borderColor: 'var(--primary-border)',
-          padding: 26,
-        }}
-      >
+      <section className="card" style={{ padding: 26, background: 'var(--surface-2)' }}>
         <div
           style={{
             display: 'flex',
@@ -218,13 +210,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
             </div>
             <div
               style={{
-                fontSize: 42,
-                fontWeight: 800,
+                fontSize: 40,
+                fontWeight: 700,
                 lineHeight: 1.15,
                 marginTop: 4,
-                background: 'linear-gradient(135deg, #4f46e5, #059669)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
+                color: 'var(--text)',
+                letterSpacing: '-0.03em',
               }}
             >
               {overallReadiness}%
@@ -244,7 +235,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
         <div className="card card-hover" style={{ cursor: 'pointer' }} onClick={() => onNavigate('learn')}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-subtle)' }}>BÀI ĐÃ PASS VIẾT KEY</span>
-            <KeyRound size={18} color="#4f46e5" />
+            <KeyRound size={17} color="var(--text-subtle)" />
           </div>
           <div style={{ fontSize: 28, fontWeight: 800, marginTop: 8 }}>
             {passedLessonsCount}{' '}
@@ -261,7 +252,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
         <div className="card card-hover" style={{ cursor: 'pointer' }} onClick={() => onNavigate('quiz')}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-subtle)' }}>CHẶNG ĐÃ PASS TEST</span>
-            <Trophy size={18} color="#d97706" />
+            <Trophy size={17} color="var(--text-subtle)" />
           </div>
           <div style={{ fontSize: 28, fontWeight: 800, marginTop: 8 }}>
             {passedTracksCount}{' '}
@@ -272,7 +263,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
               className="progress-fill"
               style={{
                 width: `${Math.round((passedTracksCount / ALL_TRACKS.length) * 100)}%`,
-                background: '#d97706',
               }}
             />
           </div>
@@ -284,14 +274,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
         <div className="card card-hover" style={{ cursor: 'pointer' }} onClick={() => onNavigate('flashcards')}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-subtle)' }}>FLASHCARD THUỘC LÀU</span>
-            <Layers size={18} color="#059669" />
+            <Layers size={17} color="var(--text-subtle)" />
           </div>
           <div style={{ fontSize: 28, fontWeight: 800, marginTop: 8 }}>
             {goodFlashcards}{' '}
             <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-subtle)' }}>/ {totalFlashcards}</span>
           </div>
           <div className="progress-track">
-            <div className="progress-fill" style={{ width: `${flashPct}%`, background: '#059669' }} />
+            <div className="progress-fill" style={{ width: `${flashPct}%` }} />
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>
             Gồm khái niệm, bảng phân biệt &amp; CV STAR
@@ -301,7 +291,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
         <div className="card card-hover" style={{ cursor: 'pointer' }} onClick={() => onNavigate('cv')}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-subtle)' }}>CÔNG TY &amp; BẢO VỆ CV</span>
-            <FileUser size={18} color="#e11d48" />
+            <FileUser size={17} color="var(--text-subtle)" />
           </div>
           <div style={{ fontSize: 28, fontWeight: 800, marginTop: 8 }}>
             {cvReviewed}/{CV_STORIES.length}{' '}
@@ -312,7 +302,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
               className="progress-fill"
               style={{
                 width: `${Math.round((cvReviewed / Math.max(1, CV_STORIES.length)) * 100)}%`,
-                background: '#e11d48',
               }}
             />
           </div>
@@ -354,15 +343,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
               key={item.step}
               style={{
                 padding: 15,
-                borderRadius: 12,
+                borderRadius: 10,
                 background: 'var(--surface-2)',
                 border: '1px solid var(--border)',
-                borderTop: `3px solid ${item.color}`,
               }}
             >
-              <div style={{ fontSize: 11.5, fontWeight: 800, color: item.color }}>BƯỚC {item.step}</div>
-              <div style={{ fontSize: 14.5, fontWeight: 800, marginTop: 4 }}>{item.title}</div>
-              <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 6 }}>{item.desc}</div>
+              <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-subtle)' }}>BƯỚC {item.step}</div>
+              <div style={{ fontSize: 14.5, fontWeight: 700, marginTop: 4 }}>{item.title}</div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 6 }}>{item.desc}</div>
             </div>
           ))}
         </div>
@@ -391,7 +379,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
                 className={`card ${unlocked ? 'card-hover' : 'locked-card'}`}
                 style={{
                   cursor: unlocked ? 'pointer' : 'not-allowed',
-                  borderTop: `3px solid ${unlocked ? track.accentColor : 'var(--border-strong)'}`,
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
@@ -403,18 +390,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
               >
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <span
-                      className="pill"
-                      style={
-                        unlocked
-                          ? {
-                              color: track.accentColor,
-                              borderColor: `${track.accentColor}44`,
-                              background: `${track.accentColor}14`,
-                            }
-                          : undefined
-                      }
-                    >
+                    <span className="pill">
                       Chặng {track.order} · {CATEGORY_LABELS[track.category]}
                     </span>
                     {!unlocked ? (
@@ -449,7 +425,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
                   <div className="progress-track">
                     <div
                       className="progress-fill"
-                      style={{ width: `${prog.pct}%`, background: unlocked ? track.accentColor : 'var(--border-strong)' }}
+                      style={{ width: `${prog.pct}%`, opacity: unlocked ? 1 : 0.35 }}
                     />
                   </div>
                   <div
@@ -478,7 +454,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800 }}>
-              <Target size={19} style={{ verticalAlign: '-3px', marginRight: 7, color: '#059669' }} />
+              <Target size={18} style={{ verticalAlign: '-3px', marginRight: 7, color: 'var(--text-subtle)' }} />
               Nhóm Công Ty Ưu Tiên Đợt 1 (Tỷ lệ Pass cao nhất theo Profile)
             </h2>
             <p style={{ margin: '3px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
@@ -542,7 +518,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
       <section className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 10 }}>
           <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>
-            <Award size={18} style={{ verticalAlign: '-3px', marginRight: 6, color: '#4f46e5' }} />
+            <Award size={17} style={{ verticalAlign: '-3px', marginRight: 6, color: 'var(--text-subtle)' }} />
             Lịch sử làm bài Test Chặng gần nhất
           </h2>
           <button className="btn btn-sm" onClick={handleReset} style={{ color: 'var(--rose)' }}>

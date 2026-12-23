@@ -152,11 +152,11 @@ export const CompanyInterviewView: React.FC<CompanyInterviewViewProps> = ({
         </div>
 
         {/* Company Header Banner */}
-        <div className="card" style={{ borderLeft: `5px solid ${selectedCompany.accentColor}` }}>
+        <div className="card" style={{ background: 'var(--surface-2)' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 16 }}>
             <div style={{ flex: 1, minWidth: 260 }}>
-              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>{selectedCompany.name}</h1>
-              <div style={{ fontSize: 15, fontWeight: 700, color: selectedCompany.accentColor, marginTop: 2 }}>
+              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>{selectedCompany.name}</h1>
+              <div style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--text-muted)', marginTop: 3 }}>
                 {selectedCompany.role}
               </div>
               <div className="chip-row" style={{ marginTop: 10 }}>
@@ -279,7 +279,6 @@ export const CompanyInterviewView: React.FC<CompanyInterviewViewProps> = ({
                     <button
                       key={tid}
                       className="btn btn-sm"
-                      style={{ borderColor: `${t.accentColor}66`, color: t.accentColor }}
                       onClick={() => onOpenTrack(tid)}
                     >
                       <BookOpen size={14} /> Chặng {t.order}: {t.shortTitle} ({prog.passedCount}/{prog.total} bài
@@ -488,20 +487,20 @@ export const CompanyInterviewView: React.FC<CompanyInterviewViewProps> = ({
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                       <div className="grid-2">
                         <div className="card" style={{ padding: 14, background: 'var(--surface-2)' }}>
-                          <div style={{ fontSize: 12, fontWeight: 800, color: '#4f46e5' }}>1. BẢN CHẤT</div>
-                          <div style={{ fontSize: 13.5, marginTop: 4 }}>{oq.modelAnswer.essence}</div>
+                          <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-subtle)' }}>1. BẢN CHẤT</div>
+                          <div style={{ fontSize: 13.8, marginTop: 4 }}>{oq.modelAnswer.essence}</div>
                         </div>
                         <div className="card" style={{ padding: 14, background: 'var(--surface-2)' }}>
-                          <div style={{ fontSize: 12, fontWeight: 800, color: '#059669' }}>2. CƠ CHẾ BÊN TRONG</div>
-                          <div style={{ fontSize: 13.5, marginTop: 4 }}>{oq.modelAnswer.mechanism}</div>
+                          <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-subtle)' }}>2. CƠ CHẾ BÊN TRONG</div>
+                          <div style={{ fontSize: 13.8, marginTop: 4 }}>{oq.modelAnswer.mechanism}</div>
                         </div>
                         <div className="card" style={{ padding: 14, background: 'var(--surface-2)' }}>
-                          <div style={{ fontSize: 12, fontWeight: 800, color: '#d97706' }}>3. TRADE-OFF &amp; RỦI RO</div>
-                          <div style={{ fontSize: 13.5, marginTop: 4 }}>{oq.modelAnswer.tradeoff}</div>
+                          <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-subtle)' }}>3. TRADE-OFF &amp; RỦI RO</div>
+                          <div style={{ fontSize: 13.8, marginTop: 4 }}>{oq.modelAnswer.tradeoff}</div>
                         </div>
                         <div className="card" style={{ padding: 14, background: 'var(--emerald-soft)', borderColor: 'var(--emerald-border)' }}>
-                          <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--emerald)' }}>4. NEO VÀO DỰ ÁN CV TƯỜNG</div>
-                          <div style={{ fontSize: 13.5, marginTop: 4 }}>{oq.modelAnswer.cvAnchor}</div>
+                          <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--emerald)' }}>4. NEO VÀO DỰ ÁN CV TƯỜNG</div>
+                          <div style={{ fontSize: 13.8, marginTop: 4 }}>{oq.modelAnswer.cvAnchor}</div>
                         </div>
                       </div>
 
@@ -600,7 +599,6 @@ export const CompanyInterviewView: React.FC<CompanyInterviewViewProps> = ({
               className="card card-hover"
               style={{
                 cursor: 'pointer',
-                borderTop: `4px solid ${comp.accentColor}`,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 12,
@@ -613,8 +611,8 @@ export const CompanyInterviewView: React.FC<CompanyInterviewViewProps> = ({
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                 <div>
-                  <div style={{ fontSize: 18, fontWeight: 800 }}>{comp.name}</div>
-                  <div style={{ fontSize: 13.5, fontWeight: 700, color: comp.accentColor }}>{comp.role}</div>
+                  <div style={{ fontSize: 17, fontWeight: 700 }}>{comp.name}</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--text-muted)' }}>{comp.role}</div>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 5 }}>
                   <span className={`pill ${tier.pillClass}`}>{tier.shortLabel}</span>

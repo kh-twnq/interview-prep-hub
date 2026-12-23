@@ -290,13 +290,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
             <button
               key={t.id}
               className={`chip ${active ? 'active' : ''}`}
-              style={
-                !unlocked
-                  ? { opacity: 0.56, borderStyle: 'dashed' }
-                  : active
-                  ? { background: t.accentColor, borderColor: t.accentColor, color: '#fff' }
-                  : { borderColor: `${t.accentColor}55` }
-              }
+              style={!unlocked ? { opacity: 0.48, borderStyle: 'dashed' } : undefined}
               onClick={() => handleSelectTrack(t.id)}
             >
               {!unlocked ? (
@@ -519,7 +513,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
                   }}
                 >
                   <div className="doc-breadcrumb" style={{ marginBottom: 0 }}>
-                    <span style={{ color: currentTrack.accentColor, fontWeight: 800 }}>
+                    <span style={{ color: 'var(--text)', fontWeight: 600 }}>
                       Chặng {currentTrack.order}: {currentTrack.shortTitle}
                     </span>
                     <ChevronRight size={14} />
@@ -582,7 +576,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
                     {/* 1. Problem — Why does this exist? */}
                     <section id="sec-problem" className="doc-section">
                       <h3 className="doc-h3">
-                        <HelpCircle size={18} color="#4f46e5" />
+                        <HelpCircle size={17} color="var(--text-subtle)" />
                         1. Bài toán thực tế — Tại sao cần kiến thức này?
                       </h3>
                       <p className="doc-p">{guide.problem}</p>
@@ -591,8 +585,8 @@ export const LearnView: React.FC<LearnViewProps> = ({
                     {/* 2. Analogy — 5-second mental model */}
                     <section id="sec-analogy" className="doc-section">
                       <div className="analogy-box">
-                        <h3 className="doc-h3" style={{ color: 'var(--amber)', marginBottom: 6 }}>
-                          <Lightbulb size={18} />
+                        <h3 className="doc-h3" style={{ marginBottom: 6 }}>
+                          <Lightbulb size={17} color="var(--text-subtle)" />
                           2. Hình dung đời thường (đọc 5 giây là nhớ)
                         </h3>
                         <p className="doc-p" style={{ fontWeight: 500 }}>
@@ -604,7 +598,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
                     {/* 3. Step-by-step How It Works + Inline Diagram */}
                     <section id="sec-steps" className="doc-section">
                       <h3 className="doc-h3">
-                        <ListChecks size={18} color="#059669" />
+                        <ListChecks size={17} color="var(--text-subtle)" />
                         3. Nó hoạt động từng bước như thế nào?
                       </h3>
                       <div className="doc-timeline">
@@ -638,7 +632,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
                         }}
                       >
                         <h3 className="doc-h3" style={{ marginBottom: 0 }}>
-                          <Code2 size={18} color="#4f46e5" />
+                          <Code2 size={17} color="var(--text-subtle)" />
                           4. {guide.codeExample.title}
                         </h3>
                         {guide.codeExample.beforeCode && (
@@ -697,7 +691,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
                     {/* 5. When To Use & Common Pitfalls */}
                     <section id="sec-pitfalls" className="doc-section">
                       <h3 className="doc-h3">
-                        <Sparkles size={18} color="#059669" />
+                        <Sparkles size={17} color="var(--text-subtle)" />
                         5. Khi nào dùng trong dự án thật &amp; Lỗi hay gặp
                       </h3>
                       <div className="grid-2" style={{ marginTop: 12 }}>
@@ -733,7 +727,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
                     {guide.references.length > 0 && (
                       <section id="sec-refs" className="doc-section">
                         <h3 className="doc-h3">
-                          <BookMarked size={18} color="#4f46e5" />
+                          <BookMarked size={17} color="var(--text-subtle)" />
                           6. Đọc sâu thêm từ tài liệu gốc
                         </h3>
                         <div className="chip-row" style={{ marginTop: 8 }}>
@@ -784,7 +778,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
                   <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                     <div>
                       <div style={{ fontSize: 15, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 7 }}>
-                        <KeyRound size={17} color="#4f46e5" />
+                        <KeyRound size={16} color="var(--text)" />
                         Sẵn sàng kiểm tra để mở khóa {hasNextLesson ? `Bài ${lessonIdx + 2}` : 'Test Chặng'}?
                       </div>
                       <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
@@ -1114,7 +1108,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
               style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <GitCompare size={18} color={currentTrack.accentColor} />
+                <GitCompare size={17} color="var(--text-subtle)" />
                 <h3 style={{ margin: 0, fontSize: 16.5, fontWeight: 800 }}>{cmp.pair}</h3>
               </div>
 

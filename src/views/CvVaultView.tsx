@@ -74,7 +74,6 @@ export const CvVaultView: React.FC<CvVaultViewProps> = ({ store }) => {
               key={story.id}
               className="card"
               style={{
-                borderLeft: `5px solid ${reviewed ? '#059669' : '#4f46e5'}`,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 16,
@@ -109,20 +108,20 @@ export const CvVaultView: React.FC<CvVaultViewProps> = ({ store }) => {
               {/* 2x2 STAR Grid */}
               <div className="grid-2">
                 <div className="card" style={{ padding: 14, background: 'var(--surface-2)' }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 800, color: '#4f46e5' }}>S — SITUATION (BỐI CẢNH)</div>
-                  <div style={{ fontSize: 13.5, marginTop: 5 }}>{story.star.situation}</div>
+                  <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-subtle)' }}>S — SITUATION (BỐI CẢNH)</div>
+                  <div style={{ fontSize: 13.8, marginTop: 5 }}>{story.star.situation}</div>
                 </div>
                 <div className="card" style={{ padding: 14, background: 'var(--surface-2)' }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 800, color: '#d97706' }}>T — TASK (NHIỆM VỤ)</div>
-                  <div style={{ fontSize: 13.5, marginTop: 5 }}>{story.star.task}</div>
+                  <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-subtle)' }}>T — TASK (NHIỆM VỤ)</div>
+                  <div style={{ fontSize: 13.8, marginTop: 5 }}>{story.star.task}</div>
                 </div>
                 <div className="card" style={{ padding: 14, background: 'var(--surface-2)' }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 800, color: '#7c3aed' }}>A — ACTION (CÁCH LÀM CỐT LÕI)</div>
-                  <div style={{ fontSize: 13.5, marginTop: 5 }}>{story.star.action}</div>
+                  <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-subtle)' }}>A — ACTION (CÁCH LÀM CỐT LÕI)</div>
+                  <div style={{ fontSize: 13.8, marginTop: 5 }}>{story.star.action}</div>
                 </div>
                 <div className="card" style={{ padding: 14, background: 'var(--emerald-soft)', borderColor: 'var(--emerald-border)' }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--emerald)' }}>R — RESULT (KẾT QUẢ ĐO ĐƯỢC)</div>
-                  <div style={{ fontSize: 13.5, marginTop: 5, fontWeight: 600 }}>{story.star.result}</div>
+                  <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--emerald)' }}>R — RESULT (KẾT QUẢ ĐO ĐƯỢC)</div>
+                  <div style={{ fontSize: 13.8, marginTop: 5, fontWeight: 600 }}>{story.star.result}</div>
                 </div>
               </div>
 
